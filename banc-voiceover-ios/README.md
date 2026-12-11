@@ -87,3 +87,8 @@ avec un texte et une capture par page.
   le titre (capture d'écran), mais aucun des 24 appels n'est passé, même en l'éteignant et le rallumant ; la
   vérification de l'affichage a aussi répondu « non » à tort. La coupure à 64 caractères est confirmée : la
   description complète de la réponse est coupée au même endroit. État : le banc marche, mais pas à chaque fois.
+- Version 0.8 : parades essayées (11 décembre 2026, à la demande de Kévin). Pour les phrases coupées : redemander la
+  phrase par `currentSpeech()` ; garder le journal du système de l'iPhone simulé pendant la lecture
+  (`sortie/journal_systeme.txt`, chiffré), pour y chercher la phrase entière ; garder le texte que Safari donne de la
+  page (`NN_arbre_safari`), pour compléter une phrase coupée en disant que c'est Safari, pas VoiceOver. Pour les
+  ratés : quand VoiceOver ne répond pas, Safari est fermé et la page rouverte (deux essais par page).

@@ -22,7 +22,11 @@
 // Sixième essai (exécution 48760129896) : VoiceOver lit la page d'essai et fait entendre les quatre fautes posées. Deux
 // limites : le réveil fait déjà un pas, et le premier élément (le titre de niveau 1) manquait ; et les phrases
 // s'arrêtent à 64 caractères (trois phrases différentes, toutes coupées à 64). Le banc fait donc un pas en arrière
-// après le réveil, et note la description complète de la réponse du service quand une phrase fait 64 caractères.
+// après le réveil.
+// Huitième essai (exécution 48765343702) : la description complète de la réponse est coupée au même endroit, et sur une
+// page, VoiceOver avait le focus mais aucun appel ne passait. Parades essayées : pour une phrase coupée, redemander la
+// phrase par currentSpeech() ; garder le texte que Safari donne de la page (son arbre d'accessibilité), pour compléter
+// en le disant ; et, quand VoiceOver ne répond pas, fermer Safari et rouvrir la page.
 //
 // Variables (passées par xcodebuild, préfixe TEST_RUNNER_) : ADRESSES, des adresses séparées par « | » ; PAS, le
 // nombre de balayages au plus par page.
@@ -42,12 +46,58 @@ final class LireVoiceOverTests: XCTestCase {
         dit.contains("VoiceOver Gestures") || dit.contains("To go Home")
     }
 
-    /// Une phrase de VoiceOver pour le relevé. Une phrase de 64 caractères ou plus a peut-être été coupée par le
-    /// service : sa description complète est ajoutée, pour voir si le reste y est.
+    /// Une phrase de VoiceOver pour le relevé. Une phrase de 64 caractères a sans doute été coupée par le service
+    /// (exécutions 48760129896 et 48765343702) : le banc la redemande par currentSpeech(), sans déplacer le focus.
     @MainActor
-    private func texte(_ sortie: XCUIVoiceOverService.Output) -> String {
+    private func texte(_ sortie: XCUIVoiceOverService.Output, _ vo: XCUIVoiceOverService) -> String {
         let dit = sortie.utterance
-        return dit.count >= 64 ? "\(dit)\t[64 caractères : description du service : \(sortie.debugDescription)]" : dit
+        guard dit.count >= 64 else { return dit }
+        do {
+            let encore = try vo.currentSpeech().utterance
+            return "\(dit)\t[64 caractères ; currentSpeech : « \(encore) », \(encore.count) caractères]"
+        } catch {
+            return "\(dit)\t[64 caractères ; currentSpeech : erreur \(error)]"
+        }
+    }
+
+    /// Le texte de la page selon Safari (son arbre d'accessibilité, textes entiers), pris VoiceOver éteint. Il sert à
+    /// compléter une phrase coupée : c'est ce que Safari donne, pas ce que dit VoiceOver.
+    @MainActor
+    private func garderArbreSafari(_ safari: XCUIApplication, _ numero: String) {
+        let arbre = XCTAttachment(string: safari.webViews.firstMatch.debugDescription)
+        arbre.name = "\(numero)_arbre_safari"
+        arbre.lifetime = .keepAlways
+        add(arbre)
+    }
+
+    /// Ouvre la page, VoiceOver éteint, et attend qu'elle soit affichée ; sinon Safari est fermé, puis la page rouverte
+    /// (exécution 48765343702 : Safari ne répondait plus aux questions d'accessibilité, ni à VoiceOver).
+    @MainActor
+    private func ouvrirPage(_ url: URL, _ safari: XCUIApplication, _ vo: XCUIVoiceOverService, _ lignes: inout [String],
+                            fermerSafari: Bool) -> Bool {
+        if vo.isEnabled {
+            do {
+                try vo.disable()
+            } catch {
+                lignes.append("=== erreur du banc (disable) : \(error) ===")
+            }
+            sleep(2)
+        }
+        if fermerSafari {
+            safari.terminate()
+            sleep(2)
+        }
+        safari.open(url)
+        _ = safari.wait(for: .runningForeground, timeout: 30)
+        if pageAffichee(safari) {
+            return true
+        }
+        lignes.append("=== la page ne s'affiche pas : Safari fermé, puis la page rouverte ===")
+        safari.terminate()
+        sleep(2)
+        safari.open(url)
+        _ = safari.wait(for: .runningForeground, timeout: 30)
+        return pageAffichee(safari)
     }
 
     /// Allume VoiceOver s'il est éteint, puis l'appelle jusqu'à ce qu'il réponde (il ne démarre qu'au premier appel, et
@@ -169,26 +219,23 @@ final class LireVoiceOverTests: XCTestCase {
             guard let url = URL(string: adresse) else { continue }
             let numero = String(format: "%02d", n + 1)
             var lignes = ["=== voiceover-ios : \(adresse) : élément suivant (balayage vers la droite), \(pas) fois au plus ==="]
-            if vo.isEnabled {
-                do {
-                    try vo.disable()
-                } catch {
-                    lignes.append("=== erreur du banc (disable) : \(error) ===")
+            var reveil: XCUIVoiceOverService.Output? = nil
+            var arbrePris = false
+            for tentative in 1...2 {
+                let affichee = ouvrirPage(url, safari, vo, &lignes, fermerSafari: tentative > 1)
+                lignes.append("=== essai \(tentative) : page affichée : \(affichee) ; VoiceOver rallumé maintenant ===")
+                if affichee && !arbrePris {
+                    garderArbreSafari(safari, numero)
+                    arbrePris = true
                 }
                 sleep(2)
+                reveil = reveiller(vo, &lignes)
+                if reveil != nil {
+                    break
+                }
+                lignes.append("=== VoiceOver ne répond pas (essai \(tentative)) ===")
             }
-            safari.open(url)
-            _ = safari.wait(for: .runningForeground, timeout: 30)
-            var affichee = pageAffichee(safari)
-            if !affichee {
-                lignes.append("=== la page ne s'affiche pas : Safari la rouvre ===")
-                safari.open(url)
-                affichee = pageAffichee(safari)
-            }
-            lignes.append("=== page affichée : \(affichee) ; VoiceOver rallumé maintenant ===")
-            sleep(2)
-            guard let sortie = reveiller(vo, &lignes) else {
-                lignes.append("=== VoiceOver ne répond pas ===")
+            guard let sortie = reveil else {
                 garder(lignes, numero)
                 continue
             }
@@ -196,11 +243,11 @@ final class LireVoiceOverTests: XCTestCase {
             var k = 0
             if let retour = try? vo.moveBackward() {
                 k += 1
-                lignes.append("\(k)\t\(texte(retour))\t(pas en arrière, après le réveil)")
+                lignes.append("\(k)\t\(texte(retour, vo))\t(pas en arrière, après le réveil)")
                 _ = try? vo.moveForward()
             }
             k += 1
-            lignes.append("\(k)\t\(texte(sortie))")
+            lignes.append("\(k)\t\(texte(sortie, vo))")
             if fenetreGestesSurUnePage(sortie.utterance) {
                 lignes.append("=== la fenêtre « VoiceOver Gestures » est revenue ===")
             }
@@ -212,7 +259,7 @@ final class LireVoiceOverTests: XCTestCase {
                     let reponse = try vo.moveForward()
                     let dit = reponse.utterance
                     erreurs = 0
-                    lignes.append("\(i)\t\(texte(reponse))")
+                    lignes.append("\(i)\t\(texte(reponse, vo))")
                     if dit == "Page Menu Button" || (dit.hasPrefix("Address ") && dit.contains("Text field")) {
                         lignes.append("=== arrêt du banc : VoiceOver passe à la barre de Safari, fin de la page ===")
                         break
