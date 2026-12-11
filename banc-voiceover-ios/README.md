@@ -195,6 +195,12 @@ Apple.
   Résultat sur les pages d'essai (exécution 48814505271) : les trois lues dans l'état normal ; la piste du redémarrage
   était déjà écartée (exécution 48808313317 : après un redémarrage avec le réglage éteint, les pages 2 et 3 restaient
   dans l'état « répétitions », et le service VoiceOver n'était pas lancé juste après le redémarrage).
+  Résultat sur les 11 pages des blogs : les 5 pages lues dans l'état « répétitions » ont été relues dans l'état normal
+  (exécutions 48814536515, 48817551961 et 48822597631). La machine 1 de 48814536515 n'a jamais reçu de machine de
+  GitHub (« The job was not acquired by Runner of type hosted even after multiple attempts ») : ses pages ont été
+  relancées. Les 11 pages ont maintenant une lecture reconnue normale ; les résultats sont dans le dépôt privé.
+  Compte du 11 décembre, d'après le détecteur, sur 29 lectures complètes : 2 dans l'état « répétitions » sur 10
+  premiers essais sans redémarrage, 10 sur 19 après un redémarrage. Le détecteur en a manqué au moins une (voir 1.5).
 
 - Version 1.5, essai : retrouver la phrase entière, avec les mots de VoiceOver. Les titres longs perdent leur niveau
   (« Niveau d'en-tête 2 ») à la coupure à 64 caractères, et le journal « Will set element » ne donne que le texte de
@@ -202,3 +208,16 @@ Apple.
   processus de la voix de synthèse, pour chercher si la phrase entière y est écrite. Essayé sur les pages d'essai
   seulement (le journal est bien plus gros), avec un titre témoin de niveau 2 de plus de 64 caractères ajouté à la page
   des cookies.
+  Résultat (exécution 48822990908) : la phrase entière est dans le journal. Avant de parler, VoiceOver (processus vot,
+  catégorie VOTCommon) écrit sa demande de parole (« SEND req », « OutputRequest »), morceau par morceau : le texte de
+  l'élément, puis ce qu'il y ajoute, le rôle par exemple. Les 51 phrases relevées sur les trois pages d'essai y sont
+  toutes, en entier, à moins de 2,5 secondes de leur relevé. Les 7 phrases coupées à 64 caractères aussi :
+  par exemple la phrase longue de 127 caractères, jusqu'à « … finit par le mot témoin. ». Le titre témoin long n'a
+  pas été lu dans l'état normal : aux deux lectures de la page des cookies, VoiceOver était dans l'état « répétitions ».
+  Le journal montre aussi cet état. D'habitude, VoiceOver n'ajoute rien après un texte (« Un paragraphe en français,
+  pour commencer. ») et ajoute le niveau après un titre (« Un titre de niveau 3 après le niveau 1 Niveau d’en-tête
+  3 »). Dans l'état « répétitions », il ajoute le texte une deuxième fois (« Fin de la page d'essai des cookies. Fin de
+  la page d'essai des cookies. »), et « En-tête » sans niveau après un titre. À la deuxième lecture de la page des
+  cookies, l'état a commencé au milieu : le titre de niveau 1 avait son niveau, les éléments suivants étaient répétés.
+  Le détecteur a pourtant gardé cette lecture : les répétitions étaient cachées derrière la coupure à 64 caractères.
+  Le journal entier fait 109 Mo pour les six essais : le banc ne gardera que les demandes de parole.
