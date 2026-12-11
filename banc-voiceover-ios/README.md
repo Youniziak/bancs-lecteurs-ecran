@@ -108,3 +108,9 @@ avec un texte et une capture par page.
   Exécution 48776195565 : départ réussi du premier coup, puis le test s'est arrêté en voulant fermer Safari, qui ne
   tournait pas (« does not have a process ID », en fait dès l'ouverture de la première page, VoiceOver allumé) :
   Safari est maintenant lancé avant d'y ouvrir une page, et fermé seulement s'il tourne.
+  Exécution 48778325838 : départ réussi ; la deuxième page lue en entier, du haut (remontée de 3 pas) jusqu'à la barre
+  de Safari, en 15 secondes. La première page ne s'est pas affichée : Safari, tout juste lancé, est resté sur sa page
+  de démarrage, et VoiceOver l'a lue. Le texte entier recollé marche de bout en bout : « Customize your wallpaper and
+  sections that appear when creating », coupé par le service, est complété par le journal de VoiceOver (« … creating
+  new tabs. ») ; une ligne dont le journal ne donne que « (null) » est marquée « à vérifier ». La page est maintenant
+  redemandée à Safari déjà ouvert avant de le relancer.

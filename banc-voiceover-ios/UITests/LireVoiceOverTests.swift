@@ -93,7 +93,16 @@ final class LireVoiceOverTests: XCTestCase {
              || safari.state == .runningBackgroundSuspended) {
             safari.launch()
             _ = safari.wait(for: .runningForeground, timeout: 30)
+            sleep(3)
         }
+        safari.open(url)
+        _ = safari.wait(for: .runningForeground, timeout: 30)
+        if pageAffichee(safari) {
+            return true
+        }
+        // Safari tout juste lancé reste parfois sur sa page de démarrage (exécution 48778325838, VoiceOver allumé) :
+        // la page est redemandée, Safari ouvert.
+        lignes.append("=== la page ne s'affiche pas : redemandée à Safari ===")
         safari.open(url)
         _ = safari.wait(for: .runningForeground, timeout: 30)
         if pageAffichee(safari) {
