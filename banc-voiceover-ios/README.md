@@ -62,3 +62,9 @@ avec un texte et une capture par page.
   n'entendait plus que « OK Button ». Le banc allume maintenant VoiceOver sur son application vide, et ferme cette
   fenêtre avant de lire. La page d'essai a aussi une phrase longue : une phrase de VoiceOver s'arrêtait à 64
   caractères (« … until you f »), à vérifier.
+- Version 0.4 : essai raté (exécution 48754089565), mais instructif. VoiceOver ne démarre qu'au premier appel du
+  service, quelques secondes plus tard (le processus `VoiceOverTouch` apparaît à ce moment-là). Il a démarré pendant
+  que Safari s'ouvrait, et Safari est resté sur sa page de démarrage. La fenêtre « VoiceOver Gestures » ne s'est pas
+  ouverte. Chercher cette fenêtre dans d'autres processus que SpringBoard a arrêté le test (« kAXErrorServerNotFound »).
+  Le banc réveille maintenant VoiceOver sur son application vide, jusqu'à ce qu'il réponde ; il reconnaît la fenêtre
+  à ce que dit VoiceOver, et vérifie que chaque page est affichée (sinon, Safari la rouvre une fois).
