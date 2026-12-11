@@ -108,8 +108,6 @@ jobs:
           LOTS: ${{ strategy.job-total }}
           # Le journal public ne montre ce que dit VoiceOver que pour les pages d'essai du banc
           MONTRER: ${{ github.event_name == 'push' && '1' || '0' }}
-          # Sur les pages d'essai : tout le journal de VoiceOver et de la voix (essai du 11 décembre, lire_pages.sh)
-          JOURNAL_LARGE: ${{ github.event_name == 'push' && '1' || '0' }}
         run: |
           mkdir -p sortie
           ( for i in $(seq 1 3000); do date +%T; xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib'; sleep 5; done > sortie/processus_simulateur.txt 2>&1 ) &
@@ -119,8 +117,8 @@ jobs:
             [ -f "$PAGES" ] || { echo "liste introuvable : $LISTE"; exit 1; }
           fi
           echo "machine $((LOT + 1)) sur $LOTS"
-          # Une page par essai ; l'essai est refait, iPhone simulé redémarré, tant que la page n'est pas lue (4 essais
-          # au plus). Le journal de VoiceOver est gardé pour recoller le texte entier des phrases coupées.
+          # Une page par essai ; l'essai est refait, iPhone simulé redémarré, tant que la page n'est pas lue (6 essais
+          # au plus). Le journal de VoiceOver est gardé pour retrouver la phrase entière des phrases coupées.
           ./lire_pages.sh "${{ steps.sim.outputs.udid }}" "$PAGES" "$TEST_RUNNER_PAS"
       - name: Extraire les relevés et les captures du résultat
         if: always()

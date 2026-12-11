@@ -221,3 +221,12 @@ Apple.
   cookies, l'état a commencé au milieu : le titre de niveau 1 avait son niveau, les éléments suivants étaient répétés.
   Le détecteur a pourtant gardé cette lecture : les répétitions étaient cachées derrière la coupure à 64 caractères.
   Le journal entier fait 109 Mo pour les six essais : le banc ne gardera que les demandes de parole.
+
+- Version 1.6 : le banc garde aussi les demandes de parole de VoiceOver (catégorie VOTCommon, « OutputRequest »).
+  `completer.py` ajoute à chaque phrase coupée la phrase entière (« phrase entière, d'après la demande de parole de
+  VoiceOver »), et ne se sert du texte de l'élément (« Will set element ») que si la demande manque. La demande retenue
+  est la dernière faite avant l'heure du relevé, jamais après : celle d'après est déjà celle de l'élément suivant.
+  `etat_voiceover.py` juge sur les phrases entières : une répétition ne se cache plus derrière la coupure.
+  Essayé ici sur les relevés de l'essai 1.5 : les deux lectures de la page des cookies sont reconnues dans l'état
+  « répétitions », y compris celle gardée à tort, et les deux autres pages restent normales. Sans journal, tous les
+  relevés du 11 décembre gardent le verdict de la version 1.4 (65 fichiers comparés). L'envoi relance les pages d'essai.

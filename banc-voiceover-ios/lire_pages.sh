@@ -13,7 +13,8 @@
 # lecture) ; MONTRER=1 pour montrer dans le journal public ce que dit VoiceOver (pages d'essai du banc seulement).
 # Sortie, dans sortie/ : construction.log ; xcodebuild_NN_E.log et Test_NN_E.xcresult pour la page NN, essai E ;
 # retenus.txt, une ligne par page (numéro, essai gardé ou « aucun », adresse) ; journal_voiceover.ndjson, le journal de
-# VoiceOver (processus « vot »), qui donne le texte entier des phrases coupées (completer.py).
+# VoiceOver (processus « vot ») : ses demandes de parole donnent la phrase entière des phrases coupées, rôle compris,
+# et les éléments où il se place leur texte entier (completer.py).
 # Ce que la sortie standard doit montrer à la fin : « pages lues : X sur Y ».
 set -u
 UDID="$1"
@@ -29,14 +30,15 @@ TEMP="${RUNNER_TEMP:-/tmp}"
 mkdir -p sortie
 : > sortie/retenus.txt
 
-# JOURNAL_LARGE=1 : tout le journal de VoiceOver (processus vot, toutes catégories), et celui des processus de la voix
-# de synthèse. Essai du 11 décembre : VoiceOver écrit-il quelque part la phrase entière qu'il prononce, avec ses mots à
-# lui (« Niveau d'en-tête 2 ») ? Si oui, plus besoin de la coupure à 64 caractères. Beaucoup plus gros : pages d'essai.
+# Le journal de VoiceOver : les éléments où il se place (VOTElement, VOTWebPageMovement) et ses demandes de parole
+# (VOTCommon, « OutputRequest »), qui donnent la phrase entière, avec ses mots à lui (« Niveau d’en-tête 2 ») : trouvé
+# le 11 décembre avec JOURNAL_LARGE=1 (exécution 48822990908). JOURNAL_LARGE=1 garde tout le journal de VoiceOver et
+# celui des processus de la voix de synthèse, pour un essai : beaucoup plus gros (109 Mo pour trois pages d'essai).
 ecouter() {
   if [ "${JOURNAL_LARGE:-0}" = "1" ]; then
     FILTRE='process == "vot" OR process CONTAINS[c] "speech" OR process CONTAINS[c] "tts" OR subsystem CONTAINS[c] "speech" OR subsystem CONTAINS[c] "TextToSpeech"'
   else
-    FILTRE='process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement")'
+    FILTRE='process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement" OR (category == "VOTCommon" AND eventMessage CONTAINS "OutputRequest"))'
   fi
   xcrun simctl spawn "$UDID" log stream --level debug --style ndjson --predicate "$FILTRE" \
     >> sortie/journal_voiceover.ndjson 2>&1 &
@@ -78,9 +80,15 @@ lue() {
   if grep -q "haut de la page pas trouvé" "$t"; then return 1; fi
   grep -q -E "VoiceOver passe à la barre de Safari|début du pied de page|balayages, le nombre prévu" "$t" || return 1
   # VoiceOver dans l'état « répétitions » (11 décembre : il répète les textes et perd le niveau des titres, sur des
-  # premiers essais comme après un redémarrage) : la page n'est pas comptée comme lue (etat_voiceover.py).
-  if [ "$(python3 -I "$ICI/etat_voiceover.py" "$t" | head -1)" = "répétitions" ]; then
-    echo "page $1 : VoiceOver dans l'état « répétitions » ($(python3 -I "$ICI/etat_voiceover.py" "$t" | tail -1))"
+  # premiers essais comme après un redémarrage) : la page n'est pas comptée comme lue (etat_voiceover.py). Les phrases
+  # coupées sont lues en entier dans les demandes de parole du journal : une répétition ne se cache plus derrière la
+  # coupure. Deux secondes d'attente, pour que les dernières lignes du journal soient écrites.
+  sleep 2
+  local etat
+  etat="$(python3 -I "$ICI/etat_voiceover.py" "$t" sortie/journal_voiceover.ndjson)"
+  echo "page $1 : $(echo "$etat" | tail -1)"
+  if [ "$(echo "$etat" | head -1)" = "répétitions" ]; then
+    echo "page $1 : VoiceOver dans l'état « répétitions »"
     return 1
   fi
   [ "$(awk -F'\t' '$3 ~ /^[0-9]+$/' "$t" | wc -l)" -ge 3 ]
@@ -138,6 +146,6 @@ for page in "${PAGES[@]}"; do
   fi
 done
 arreter_ecoute
-echo "journal de VoiceOver : $(grep -c 'Will set element' sortie/journal_voiceover.ndjson) éléments choisis par VoiceOver"
+echo "journal de VoiceOver : $(grep -c 'Will set element' sortie/journal_voiceover.ndjson) éléments choisis par VoiceOver, $(grep -c 'OutputRequest' sortie/journal_voiceover.ndjson) demandes de parole"
 echo "pages lues : $lues sur $n"
 [ "$lues" -eq "$n" ]
