@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banc des lecteurs d'écran : page d'essai, bandeau de cookies</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 1rem; line-height: 1.5; color: #111; background: #fff; }
+  #bandeau { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 2px solid #111; padding: 1rem; }
+  #bandeau button { font-size: 1rem; margin: .5rem .5rem 0 0; padding: .5rem 1rem; }
+</style>
+</head>
+<body>
+<!-- Page d'essai du banc VoiceOver d'iOS, servie par le workflow (copiée dans demo/ sous le nom cookies.html) : un
+     bandeau de cookies posé exprès, comme celui des sites d'Okeenea (Axeptio, bouton « Non merci »). Il s'ouvre
+     3 secondes après la page, à la fin du code de la page. Le choix est gardé (stockage local du navigateur).
+     Ce que le banc doit faire : refuser (« Non merci »), rouvrir la page, et la lire depuis son titre, sans le bandeau.
+     Si VoiceOver dit « Bandeau de cookies du banc », le refus a raté. -->
+<h1>Page d'essai : bandeau de cookies</h1>
+<p>Le banc refuse les cookies avec le bouton Non merci, puis lit cette page sans le bandeau.</p>
+<p>Fin de la page d'essai des cookies.</p>
+<script>
+  (function () {
+    var choix = null;
+    try { choix = localStorage.getItem('banc_cookies'); } catch (e) {}
+    if (choix) return;
+    setTimeout(function () {
+      var bandeau = document.createElement('div');
+      bandeau.id = 'bandeau';
+      var texte = document.createElement('p');
+      texte.textContent = 'Bandeau de cookies du banc : cette page d\'essai voudrait déposer un cookie.';
+      bandeau.appendChild(texte);
+      ['OK pour moi', 'Non merci'].forEach(function (nom) {
+        var bouton = document.createElement('button');
+        bouton.type = 'button';
+        bouton.textContent = nom;
+        bouton.addEventListener('click', function () {
+          try { localStorage.setItem('banc_cookies', nom === 'Non merci' ? 'refusés' : 'acceptés'); } catch (e) {}
+          bandeau.remove();
+        });
+        bandeau.appendChild(bouton);
+      });
+      document.body.appendChild(bandeau);
+    }, 3000);
+  })();
+</script>
+</body>
+</html>

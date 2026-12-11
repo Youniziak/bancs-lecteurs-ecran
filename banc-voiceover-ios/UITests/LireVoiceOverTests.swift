@@ -21,7 +21,10 @@
 //   redémarrage de l'iPhone simulé tant que la page n'est pas lue : le test lui-même essaie moins longtemps.
 //
 // Variables (passées par xcodebuild, préfixe TEST_RUNNER_) : ADRESSES, des adresses séparées par « | » ; PAS, le
-// nombre de balayages au plus par page ; NUMERO, le numéro de la première page (1 par défaut).
+// nombre de balayages au plus par page ; NUMERO, le numéro de la première page (1 par défaut) ; FIN, une expression
+// régulière (sans tenir compte des majuscules) : la lecture s'arrête à la première phrase qui la contient, le début du
+// pied de page, comme pour les autres lecteurs d'écran. Les cookies sont refusés par le test, pas par VoiceOver, comme
+// sur le Mac ; la page est ensuite rouverte, sans le bandeau.
 // Sortie : une pièce jointe de texte par page (et une capture d'écran), à extraire du résultat avec
 // xcrun xcresulttool export attachments ; et chaque ligne dans le journal, après « BANC-VO ».
 import XCTest
@@ -170,6 +173,33 @@ final class LireVoiceOverTests: XCTestCase {
         return true
     }
 
+    /// Refuse les cookies comme sur le Mac : le test touche le bouton (« Non merci » d'Axeptio sur les sites d'Okeenea),
+    /// pas VoiceOver. Le bandeau peut s'ouvrir quelques secondes après la page (exécution 48603432373, sur le Mac) : le
+    /// banc l'attend jusqu'à 12 secondes. Le toucher du test va-t-il droit au bouton, ou passe-t-il par VoiceOver, qui ne
+    /// fait alors que s'y placer ? Ce n'est pas vérifié (le projet vofocus note que le test ne peut pas faire un vrai
+    /// double toucher de VoiceOver) : si le bouton est encore là, le banc le touche deux fois, le geste qui active
+    /// l'élément où VoiceOver est placé. Rend vrai si le bandeau est fermé, et ce qui a été fait, pour le relevé.
+    @MainActor
+    private func refuserCookies(_ safari: XCUIApplication) -> (ferme: Bool, texte: String) {
+        let web = safari.webViews.firstMatch
+        for (k, motif) in ["Non merci", "Tout refuser", "Refuser tout", "Reject all"].enumerated() {
+            let bouton = web.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", motif)).firstMatch
+            guard bouton.waitForExistence(timeout: k == 0 ? 12 : 1) else { continue }
+            bouton.tap()
+            sleep(3)
+            if !bouton.exists {
+                return (true, "« \(motif) » touché une fois : bandeau fermé")
+            }
+            if bouton.isHittable {
+                bouton.doubleTap()
+                sleep(3)
+            }
+            let ferme = !bouton.exists
+            return (ferme, "« \(motif) » touché une fois, puis deux fois : bandeau \(ferme ? "fermé" : "encore là")")
+        }
+        return (false, "rien à refuser")
+    }
+
     @MainActor
     private func garder(_ lignes: [String], _ numero: String) {
         let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
@@ -191,6 +221,10 @@ final class LireVoiceOverTests: XCTestCase {
         let adresses = (env["ADRESSES"] ?? "").split(separator: "|").map(String.init).filter { !$0.isEmpty }
         let pas = Int(env["PAS"] ?? "") ?? 60
         let premier = Int(env["NUMERO"] ?? "") ?? 1
+        var fin: NSRegularExpression? = nil
+        if let motif = env["FIN"], !motif.isEmpty {
+            fin = try? NSRegularExpression(pattern: motif, options: [.caseInsensitive])
+        }
         XCTAssertFalse(adresses.isEmpty, "aucune adresse à lire (variable TEST_RUNNER_ADRESSES)")
         let vo = XCUIDevice.shared.voiceOverService
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
@@ -207,10 +241,22 @@ final class LireVoiceOverTests: XCTestCase {
             let numero = String(format: "%02d", premier + n)
             var lignes = ["=== voiceover-ios : \(adresse) : élément suivant (balayage vers la droite), \(pas) fois au plus ===",
                           "=== colonnes : numéro, heure (temps universel), ce que dit VoiceOver ==="]
-            let affichee = ouvrirPage(url, safari, &lignes)
+            var affichee = ouvrirPage(url, safari, &lignes)
+            if affichee {
+                let cookies = refuserCookies(safari)
+                lignes.append("=== cookies : \(cookies.texte) ===")
+                if cookies.ferme {
+                    // Le choix est gardé par le site : la page rouverte n'a plus le bandeau, et VoiceOver part du même
+                    // endroit que sur les autres pages (le toucher a pu le placer sur le bouton, en bas de la page).
+                    lignes.append("=== page rouverte, sans le bandeau des cookies ===")
+                    affichee = ouvrirPage(url, safari, &lignes)
+                }
+            }
             lignes.append("=== page affichée : \(affichee) ; VoiceOver reste allumé ===")
             sleep(3)
-            // Remonter en haut de la page : élément précédent, jusqu'à ce que VoiceOver ne bouge plus.
+            // Remonter en haut de la page : élément précédent, jusqu'à ce que VoiceOver ne bouge plus. Une page longue
+            // peut demander des centaines de pas ; si le haut n'est pas trouvé, la lecture est gardée mais marquée, et
+            // lire_pages.sh refait l'essai (une page lue à partir du milieu ne compte pas).
             guard var haut = appeler(vo, &lignes, enArriere: true) else {
                 lignes.append("=== VoiceOver ne répond pas ===")
                 garder(lignes, numero)
@@ -219,8 +265,14 @@ final class LireVoiceOverTests: XCTestCase {
             var heureHaut = maintenant()
             var remontee = 1
             var memes = 0
-            while remontee < 400 && memes < 2 {
-                guard let r = try? vo.moveBackward() else { break }
+            var ratees = 0
+            while remontee < 1000 && memes < 2 && ratees < 3 {
+                guard let r = try? vo.moveBackward() else {
+                    ratees += 1
+                    sleep(2)
+                    continue
+                }
+                ratees = 0
                 remontee += 1
                 if r.utterance == haut.utterance {
                     memes += 1
@@ -230,11 +282,16 @@ final class LireVoiceOverTests: XCTestCase {
                     heureHaut = maintenant()
                 }
             }
-            lignes.append("=== remontée : \(remontee) pas en arrière ===")
+            if memes < 2 {
+                lignes.append("=== remontée : \(remontee) pas en arrière, haut de la page pas trouvé ===")
+            } else {
+                lignes.append("=== remontée : \(remontee) pas en arrière ===")
+            }
             lignes.append("1\t\(heureHaut)\t\(haut.utterance)")
             var avant = haut.utterance
             var pareil = 0
             var erreurs = 0
+            var arrete = false
             for i in 2...max(pas, 2) {
                 do {
                     let dit = try vo.moveForward().utterance
@@ -243,12 +300,19 @@ final class LireVoiceOverTests: XCTestCase {
                     if dit == "Page Menu Button" || dit.hasPrefix("Page Menu Button")
                         || (dit.hasPrefix("Address ") && dit.contains("Text field")) {
                         lignes.append("=== arrêt du banc : VoiceOver passe à la barre de Safari, fin de la page ===")
+                        arrete = true
+                        break
+                    }
+                    if let fin = fin, fin.firstMatch(in: dit, range: NSRange(dit.startIndex..., in: dit)) != nil {
+                        lignes.append("=== arrêt du banc : début du pied de page ===")
+                        arrete = true
                         break
                     }
                     pareil = dit == avant ? pareil + 1 : 0
                     avant = dit
                     if pareil >= 4 {
                         lignes.append("=== arrêt du banc : la même phrase revient, bout de la page ===")
+                        arrete = true
                         break
                     }
                 } catch {
@@ -256,10 +320,14 @@ final class LireVoiceOverTests: XCTestCase {
                     lignes.append("\(i)\t\(maintenant())\t[erreur du banc (moveForward) : \(error)]")
                     if erreurs >= 5 {
                         lignes.append("=== arrêt du banc : cinq erreurs de suite ===")
+                        arrete = true
                         break
                     }
                     sleep(2)
                 }
+            }
+            if !arrete {
+                lignes.append("=== arrêt du banc : \(pas) balayages, le nombre prévu ===")
             }
             garder(lignes, numero)
         }

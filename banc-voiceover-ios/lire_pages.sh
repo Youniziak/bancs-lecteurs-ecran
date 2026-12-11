@@ -6,9 +6,11 @@
 # Safari ne se lance pas (11 décembre 2026 : environ une page sur trois lue du premier coup). Quand un essai marche, il
 # lit la page en entier. Le projet vofocus signale que seul un redémarrage de l'iPhone simulé répare VoiceOver muet.
 #
-# Usage, dans banc-voiceover-ios/ : ./lire_pages.sh <identifiant de l'iPhone simulé> <adresses séparées par « | »> [pas]
-# Variables : ESSAIS (4 par défaut), essais au plus par page ; MONTRER=1 pour montrer dans le journal public ce que dit
-# VoiceOver (pages d'essai du banc seulement).
+# Usage, dans banc-voiceover-ios/ : ./lire_pages.sh <identifiant de l'iPhone simulé> <adresses séparées par « | », ou
+# un fichier de liste, une adresse par ligne, « # » pour un commentaire> [pas]
+# Variables : ESSAIS (4 par défaut), essais au plus par page ; LOT et LOTS : la machine LOT (de 0 à LOTS-1) lit une page
+# sur LOTS, les pages se gardent leur numéro dans la liste ; FIN, l'expression du début du pied de page (arrêt de la
+# lecture) ; MONTRER=1 pour montrer dans le journal public ce que dit VoiceOver (pages d'essai du banc seulement).
 # Sortie, dans sortie/ : construction.log ; xcodebuild_NN_E.log et Test_NN_E.xcresult pour la page NN, essai E ;
 # retenus.txt, une ligne par page (numéro, essai gardé ou « aucun », adresse) ; journal_voiceover.ndjson, le journal de
 # VoiceOver (processus « vot »), qui donne le texte entier des phrases coupées (completer.py).
@@ -19,6 +21,9 @@ ADRESSES="$2"
 PAS="${3:-60}"
 ESSAIS="${ESSAIS:-4}"
 MONTRER="${MONTRER:-0}"
+LOT="${LOT:-0}"
+LOTS="${LOTS:-1}"
+FIN="${FIN:-}"
 TEMP="${RUNNER_TEMP:-/tmp}"
 mkdir -p sortie
 : > sortie/retenus.txt
@@ -43,13 +48,17 @@ redemarrer() {
   ecouter
 }
 
-# La page NN a-t-elle été lue d'après ce journal de xcodebuild ? Page affichée, VoiceOver a répondu, et au moins trois
-# lignes lues.
+# La page NN a-t-elle été lue d'après ce journal de xcodebuild ? Page affichée, VoiceOver a répondu, au moins trois
+# lignes lues, et la lecture s'est arrêtée pour une bonne raison : la barre de Safari (fin de la page), le début du pied
+# de page, ou le nombre de balayages prévu. Une lecture arrêtée par la même phrase qui revient (VoiceOver coincé) ou par
+# des erreurs n'est pas une page lue, ni une lecture partie d'ailleurs que du haut de la page.
 lue() {
   local num="$1" log="$2" t="$TEMP/lignes_$1"
   awk -F'\t' -v n="$num" '$1 == "BANC-VO" && $2 == n' "$log" > "$t"
   grep -q "page affichée : true" "$t" || return 1
   if grep -q "=== VoiceOver ne répond pas ===" "$t"; then return 1; fi
+  if grep -q "haut de la page pas trouvé" "$t"; then return 1; fi
+  grep -q -E "VoiceOver passe à la barre de Safari|début du pied de page|balayages, le nombre prévu" "$t" || return 1
   [ "$(awk -F'\t' '$3 ~ /^[0-9]+$/' "$t" | wc -l)" -ge 3 ]
 }
 
@@ -61,18 +70,25 @@ if ! xcodebuild build-for-testing -project BancVO.xcodeproj -scheme BancVO -dest
 fi
 
 ecouter
-IFS='|' read -r -a PAGES <<< "$ADRESSES"
+if [ -f "$ADRESSES" ]; then
+  mapfile -t PAGES < <(grep -v -E '^\s*(#|$)' "$ADRESSES" | sed 's/[[:space:]]*$//')
+else
+  IFS='|' read -r -a PAGES <<< "$ADRESSES"
+fi
+i=0
 n=0
 lues=0
 for page in "${PAGES[@]}"; do
+  i=$((i + 1))
+  [ $(((i - 1) % LOTS)) -eq "$LOT" ] || continue
   n=$((n + 1))
-  num=$(printf '%02d' "$n")
+  num=$(printf '%02d' "$i")
   garde="aucun"
   for essai in $(seq 1 "$ESSAIS"); do
     if [ "$n" -gt 1 ] || [ "$essai" -gt 1 ]; then
       redemarrer
     fi
-    TEST_RUNNER_ADRESSES="$page" TEST_RUNNER_NUMERO="$n" TEST_RUNNER_PAS="$PAS" \
+    TEST_RUNNER_ADRESSES="$page" TEST_RUNNER_NUMERO="$i" TEST_RUNNER_PAS="$PAS" TEST_RUNNER_FIN="$FIN" \
       xcodebuild test-without-building -project BancVO.xcodeproj -scheme BancVO -destination "id=$UDID" \
       -derivedDataPath construction -resultBundlePath "sortie/Test_${num}_${essai}.xcresult" \
       > "sortie/xcodebuild_${num}_${essai}.log" 2>&1
@@ -81,7 +97,8 @@ for page in "${PAGES[@]}"; do
       break
     fi
     echo "page $num, essai $essai : pas lue"
-    grep -E "error:" "sortie/xcodebuild_${num}_${essai}.log" | head -3 || true
+    # Les erreurs de xcodebuild, jamais les lignes du relevé (ce que dit VoiceOver ne va pas dans le journal public)
+    grep -v '^BANC-VO' "sortie/xcodebuild_${num}_${essai}.log" | grep -E "error:" | head -3 || true
   done
   printf '%s\t%s\t%s\n' "$num" "$garde" "$page" >> sortie/retenus.txt
   if [ "$garde" = "aucun" ]; then

@@ -21,9 +21,11 @@ Pour le simulateur, l'équipe d'Apple a seulement dit, aux questions-réponses d
 2. XcodeGen (licence MIT) fabrique un petit projet Xcode : une application vide, et le test
    `UITests/LireVoiceOverTests.swift`.
 3. Un iPhone simulé démarre, avec le dernier iOS installé (`simulateur.py`).
-4. Les pages d'essai (`demo/`, avec des fautes posées exprès) sont servies sur la machine.
-5. Le test ouvre chaque page dans Safari, allume VoiceOver, et fait jusqu'à `PAS` balayages vers la droite. Chaque
-   phrase est gardée, avec une capture d'écran.
+4. Les pages d'essai (`demo/`, avec des fautes posées exprès, et `essai_cookies.html`, un bandeau de cookies posé
+   exprès) sont servies sur la machine.
+5. Le test ouvre chaque page dans Safari, refuse les cookies (le test touche « Non merci », pas VoiceOver, comme sur le
+   Mac), rouvre la page, remonte en haut, et fait jusqu'à `PAS` balayages vers la droite, ou s'arrête au début du pied
+   de page (`fin`). Chaque phrase est gardée, avec son heure et une capture d'écran.
 6. Tout est chiffré, puis gardé dans l'artefact de l'exécution (voir le README du dépôt). Le journal public ne montre
    ce que dit VoiceOver que pour les pages d'essai.
 
@@ -39,8 +41,18 @@ gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f 
 
 Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.
 
-Les résultats sont dans l'artefact chiffré `banc-voiceover-ios-resultats-chiffres` : `xcodebuild.log`, et `pieces/`,
-avec un texte et une capture par page.
+Une liste du dépôt, lue par quatre machines en même temps (chacune lit une page sur quatre), arrêtée au début du pied
+de page :
+
+```
+gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/blogs_echantillon_vo.txt -f lots='[1,2,3,4]' -f pas=800 -f fin='on vous répond|blog published by'
+```
+
+Même réponse attendue.
+
+Les résultats sont dans un artefact chiffré par machine, `banc-voiceover-ios-resultats-chiffres-1`, `-2`… :
+`retenus.txt` (l'essai gardé pour chaque page), les journaux de xcodebuild, `pieces/` (un texte et une capture par page
+et par essai), et `complet/` (les relevés où les phrases coupées sont complétées par le journal de VoiceOver).
 
 ## Limites
 
@@ -137,3 +149,17 @@ Apple.
   niveau 3 après le niveau 1 Niveau d’en-tête 3 », « Envoyer le message Bouton », la phrase longue (coupée par le
   service, complétée par le journal de VoiceOver jusqu'à « … finit par le mot témoin. »), « Fin de la page d'essai. ».
   Durée : environ 20 minutes pour les deux pages, construction comprise (un essai prend 5 à 7 minutes).
+- Version 1.2 : plusieurs machines en même temps. Le workflow lit une liste du dépôt (`liste`). `lots` dit combien de
+  machines : avec `[1,2,3,4]`, la machine 1 lit les pages 1, 5, 9, la machine 2 les pages 2, 6, 10, et ainsi de suite.
+  Chaque page garde son numéro dans la liste, et chaque machine son artefact chiffré. `fin`, une expression régulière,
+  arrête la lecture au début du pied de page, comme pour les autres lecteurs d'écran.
+  Les cookies sont refusés par le test, puis la page est rouverte : VoiceOver part ainsi du haut de la page, comme sur
+  les autres pages. Si le bouton est encore là après un toucher, le test le touche deux fois (le toucher du test passe
+  peut-être par VoiceOver, ce n'est pas vérifié). Le relevé dit lequel a servi.
+  Une page compte comme lue seulement si la lecture est partie du haut de la page (remontée jusqu'à 1 000 pas) et s'est
+  arrêtée pour une bonne raison : la barre de Safari, le pied de page, ou le nombre de balayages prévu. La même phrase
+  qui revient, ou cinq erreurs de suite, font refaire l'essai.
+  Essayé ici avant l'envoi : `lire_pages.sh` avec des outils factices à la place de xcrun et xcodebuild (pages choisies
+  par chaque machine, numéros, fin passée au test, et neuf sortes de lecture, bonnes ou ratées, toutes reconnues) ; la
+  page d'essai des cookies dans Chromium (bandeau au bout de 3 secondes, refus gardé, page rouverte sans bandeau). Le
+  test Swift ne se construit que sur la machine de GitHub : l'envoi lance les trois pages d'essai.

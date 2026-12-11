@@ -4,7 +4,11 @@
 # marche dans le simulateur (voir banc-voiceover-ios/README.md).
 # Se lance à chaque envoi sur main qui touche le banc (pages d'essai, fautes posées exprès), et à la main :
 # gh workflow run banc-voiceover-ios.yml -f adresses='https://…|https://…'
-# Les résultats sont chiffrés avant d'être gardés (secret CLE_RESULTATS) : le dépôt est public, les relevés non.
+# ou, une liste du dépôt lue par plusieurs machines en même temps (chacune lit une page sur N) :
+# gh workflow run banc-voiceover-ios.yml -f liste=listes/blogs_echantillon_vo.txt -f lots='[1,2,3,4]' -f pas=800 \
+#   -f fin='on vous répond|blog published by'
+# Les résultats sont chiffrés avant d'être gardés, avec la clé publique du dépôt (cle_publique_resultats.pem) : le dépôt
+# est public, les relevés non. Seule la clé privée, gardée hors du dépôt, les rouvre (dechiffrer.sh).
 name: banc-voiceover-ios
 
 on:
@@ -17,18 +21,37 @@ on:
         description: "Pages à lire, séparées par | (vide : la page d'essai du banc)"
         required: false
         default: ""
+      liste:
+        description: "Ou une liste du dépôt, une adresse par ligne (par exemple listes/blogs_echantillon_vo.txt)"
+        required: false
+        default: ""
+      lots:
+        description: "Machines en même temps, en JSON : [1] pour une, [1,2,3,4] pour quatre (chacune lit une page sur quatre)"
+        required: false
+        default: "[1]"
       pas:
         description: "Balayages vers la droite au plus, par page"
         required: false
         default: "60"
+      fin:
+        description: "Début du pied de page, expression régulière : la lecture s'y arrête (vide : jusqu'à la barre de Safari)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 jobs:
   voiceover-ios:
+    name: voiceover-ios (machine ${{ matrix.lot }})
     runs-on: xcode-27
-    timeout-minutes: 60
+    # Pages d'essai : quelques minutes par essai. Pages d'un site : une page longue (800 balayages, une seconde chacun)
+    # peut demander quatre essais.
+    timeout-minutes: ${{ github.event_name == 'push' && 90 || 240 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: ${{ fromJSON(inputs.lots || '[1]') }}
     steps:
       - uses: actions/checkout@v4
       - name: Machine, Xcode et simulateurs installés
@@ -66,6 +89,9 @@ jobs:
           xcrun simctl spawn "${{ steps.sim.outputs.udid }}" defaults read com.apple.Accessibility VoiceOverTouchEnabled || true
       - name: Servir les pages d'essai (fautes posées exprès)
         run: |
+          # La page d'essai du bandeau de cookies est propre à ce banc : elle n'est pas dans demo/, pour ne pas relancer
+          # les autres bancs quand elle change.
+          cp banc-voiceover-ios/essai_cookies.html demo/cookies.html
           cd demo
           nohup python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/serveur_pages.log" 2>&1 &
           for i in $(seq 1 15); do curl -sf --max-time 3 http://127.0.0.1:8765/fautes.html > /dev/null && break; sleep 1; done
@@ -73,16 +99,27 @@ jobs:
       - name: VoiceOver lit les pages
         working-directory: banc-voiceover-ios
         env:
-          TEST_RUNNER_ADRESSES: ${{ github.event_name == 'push' && 'http://127.0.0.1:8765/fautes.html|http://127.0.0.1:8765/site_1.html' || inputs.adresses || 'http://127.0.0.1:8765/fautes.html' }}
+          TEST_RUNNER_ADRESSES: ${{ github.event_name == 'push' && 'http://127.0.0.1:8765/fautes.html|http://127.0.0.1:8765/site_1.html|http://127.0.0.1:8765/cookies.html' || inputs.adresses || 'http://127.0.0.1:8765/fautes.html' }}
+          LISTE: ${{ inputs.liste }}
           TEST_RUNNER_PAS: ${{ inputs.pas || '60' }}
+          FIN: ${{ inputs.fin }}
+          # Cette machine lit une page sur LOTS, à partir de la page LOT + 1 de la liste
+          LOT: ${{ strategy.job-index }}
+          LOTS: ${{ strategy.job-total }}
           # Le journal public ne montre ce que dit VoiceOver que pour les pages d'essai du banc
           MONTRER: ${{ github.event_name == 'push' && '1' || '0' }}
         run: |
           mkdir -p sortie
-          ( for i in $(seq 1 600); do date +%T; xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib'; sleep 5; done > sortie/processus_simulateur.txt 2>&1 ) &
+          ( for i in $(seq 1 3000); do date +%T; xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib'; sleep 5; done > sortie/processus_simulateur.txt 2>&1 ) &
+          PAGES="$TEST_RUNNER_ADRESSES"
+          if [ -n "$LISTE" ]; then
+            PAGES="$GITHUB_WORKSPACE/$LISTE"
+            [ -f "$PAGES" ] || { echo "liste introuvable : $LISTE"; exit 1; }
+          fi
+          echo "machine $((LOT + 1)) sur $LOTS"
           # Une page par essai ; l'essai est refait, iPhone simulé redémarré, tant que la page n'est pas lue (4 essais
           # au plus). Le journal de VoiceOver est gardé pour recoller le texte entier des phrases coupées.
-          ./lire_pages.sh "${{ steps.sim.outputs.udid }}" "$TEST_RUNNER_ADRESSES" "$TEST_RUNNER_PAS"
+          ./lire_pages.sh "${{ steps.sim.outputs.udid }}" "$PAGES" "$TEST_RUNNER_PAS"
       - name: Extraire les relevés et les captures du résultat
         if: always()
         run: |
@@ -133,7 +170,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: banc-voiceover-ios-resultats-chiffres
+          name: banc-voiceover-ios-resultats-chiffres-${{ matrix.lot }}
           path: ${{ runner.temp }}/chiffre/
           retention-days: 7
           if-no-files-found: warn
