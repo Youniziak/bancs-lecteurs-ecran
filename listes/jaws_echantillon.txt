@@ -1,0 +1,25 @@
+# Échantillon pour JAWS (11 décembre 2026) : l'accueil et l'échantillon du site d'Okeenea (une page par type, le
+# formulaire de contact, une page en anglais, des cadres, les mentions légales), puis les pages des deux blogs déjà lues
+# par VoiceOver sur Mac. Trois machines (lots [1,2,3]) : une page sur trois chacune, 37 minutes de JAWS au plus.
+# Le blog en français vient avant celui en anglais : sa fenêtre des cookies se refuse sur sa première page.
+https://www.okeenea.com/
+https://www.okeenea.com/nos-offres/voirie
+https://www.okeenea.com/nos-produits/feux-sonores
+https://www.okeenea.com/cas-concret/metropole-de-lyon
+https://www.okeenea.com/contact
+https://www.okeenea.com/en/home
+https://www.okeenea.com/nos-podcasts
+https://www.okeenea.com/histoire-et-engagements
+https://www.okeenea.com/acte-europeen-sur-laccessibilite-ue-2019-882-mise-en-conformite
+https://www.okeenea.com/mentions-legales
+https://webzine.okeenea.com/
+https://webzine.okeenea.com/inscription-newsletter/
+https://webzine.okeenea.com/category/bonnes-pratique-astuces/
+https://webzine.okeenea.com/bande-de-guidage-guide-complet/
+https://webzine.okeenea.com/guide-complet-feux-sonores/
+https://webzine.okeenea.com/infographie-smartphones-handicap/
+https://www.inclusivecitymaker.com/
+https://www.inclusivecitymaker.com/contact/
+https://www.inclusivecitymaker.com/visual-disability/
+https://www.inclusivecitymaker.com/maas-inclusive-mobility-trip-planner/
+https://www.inclusivecitymaker.com/infographic-smartphone-use-disabled-people/
