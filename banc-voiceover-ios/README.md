@@ -82,3 +82,8 @@ avec un texte et une capture par page.
 - Version 0.7 : essai raté (exécution 48763020916). Le processus de VoiceOver tournait, mais aucun des 20 appels n'est
   passé (« Failed to send moveForward command »), sans fenêtre ni focus à l'écran. Le démarrage de VoiceOver n'est donc
   pas toujours le même. Le banc éteint et rallume maintenant VoiceOver toutes les 6 erreurs (24 essais au plus).
+  Essai suivant (exécution 48765343702) : la deuxième page d'essai est lue en entier, premier élément compris
+  (« Notre offre Lien interne Principal, navigation, Repère »). Sur la première page, VoiceOver avait bien le focus sur
+  le titre (capture d'écran), mais aucun des 24 appels n'est passé, même en l'éteignant et le rallumant ; la
+  vérification de l'affichage a aussi répondu « non » à tort. La coupure à 64 caractères est confirmée : la
+  description complète de la réponse est coupée au même endroit. État : le banc marche, mais pas à chaque fois.
