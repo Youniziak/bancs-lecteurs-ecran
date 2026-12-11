@@ -87,6 +87,13 @@ final class LireVoiceOverTests: XCTestCase {
     /// 48765343702 : Safari ne répondait plus aux questions d'accessibilité, ni à VoiceOver).
     @MainActor
     private func ouvrirPage(_ url: URL, _ safari: XCUIApplication, _ lignes: inout [String]) -> Bool {
+        // Safari doit tourner avant open(url) : sinon le test s'arrête (« Application 'com.apple.mobilesafari' does not
+        // have a process ID », exécution 48776195565, VoiceOver allumé).
+        if !(safari.state == .runningForeground || safari.state == .runningBackground
+             || safari.state == .runningBackgroundSuspended) {
+            safari.launch()
+            _ = safari.wait(for: .runningForeground, timeout: 30)
+        }
         safari.open(url)
         _ = safari.wait(for: .runningForeground, timeout: 30)
         if pageAffichee(safari) {
