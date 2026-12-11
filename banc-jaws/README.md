@@ -67,6 +67,10 @@ de la voix, et un dossier par page (`jaws_chargement.txt`, `jaws_parcours.txt`, 
   testée.
 - La voix du banc ne fait pas de son : pour JAWS, chaque phrase est dite tout de suite. Le rythme de la parole n'est pas
   celui d'une vraie voix, par exemple pour la lecture continue de toute la page.
+- JAWS remplace certains mots par leur prononciation avant de les donner à la voix (« Yootoob » pour YouTube, « Linked
+  In » pour LinkedIn). Les relevés gardent ce que la voix a reçu.
+- Quand le banc ferme une fenêtre de cookies par un clic, il fait ensuite Insertion+Échap, la commande de JAWS qui
+  rafraîchit sa vue (JAWS répond « Screen updated »). Une personne ferme la fenêtre au clavier.
 
 ## Historique
 
@@ -87,3 +91,7 @@ de la voix, et un dossier par page (`jaws_chargement.txt`, `jaws_parcours.txt`, 
   « Envoyer le message Button ». Trois défauts du banc, corrigés : la tabulation laissait le focus dans la barre
   d'adresse, et les pages suivantes n'étaient pas lues (les touches allaient à la barre d'adresse) ; la touche H
   tournait en rond (« wrapping to top ») ; Chrome proposait de traduire la page.
+- Version 0.6 : premier échantillon de pages réelles, 21 pages publiques (exécution 48757268757, six machines, environ
+  20 minutes de JAWS chacune). Une page s'est mal lue : JAWS avait le focus dans la fenêtre des cookies quand le banc
+  l'a fermée, et ne disait plus que « blank ». Corrigé par Insertion+Échap ; la page relue s'est bien lue
+  (48761547674). Les relevés de pages réelles sont chiffrés, et ne sont pas dans ce dépôt.
