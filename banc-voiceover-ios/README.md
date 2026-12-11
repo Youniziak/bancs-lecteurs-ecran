@@ -131,3 +131,9 @@ Apple.
   est « lue » quand elle s'est affichée, que VoiceOver a répondu, et qu'au moins trois lignes ont été lues (essayé sur
   des journaux posés exprès et sur un vrai journal). Chaque essai garde ses pièces ; `retenus.txt` dit quel essai est
   gardé pour chaque page.
+  Premier résultat (exécution 48788646837) : les deux pages d'essai lues en entier, la première du premier coup, la
+  deuxième au deuxième essai. La page aux fautes posées, mot pour mot : « Page d'essai du banc Niveau d’en-tête 1 »,
+  « Un paragraphe en français, pour commencer. », « Bouton », « Lien interne », « home Lien interne », « Un titre de
+  niveau 3 après le niveau 1 Niveau d’en-tête 3 », « Envoyer le message Bouton », la phrase longue (coupée par le
+  service, complétée par le journal de VoiceOver jusqu'à « … finit par le mot témoin. »), « Fin de la page d'essai. ».
+  Durée : environ 20 minutes pour les deux pages, construction comprise (un essai prend 5 à 7 minutes).
