@@ -1,6 +1,7 @@
 # Échantillon pour JAWS (11 décembre 2026) : l'accueil et l'échantillon du site d'Okeenea (une page par type, le
 # formulaire de contact, une page en anglais, des cadres, les mentions légales), puis les pages des deux blogs déjà lues
-# par VoiceOver sur Mac. Trois machines (lots [1,2,3]) : une page sur trois chacune, 37 minutes de JAWS au plus.
+# par VoiceOver sur Mac. Six machines (lots [1,2,3,4,5,6]) : une page sur six chacune, 37 minutes de JAWS au plus
+# (environ 7 minutes par page : 200 lignes, 40 titres et 60 tabulations au plus).
 # Le blog en français vient avant celui en anglais : sa fenêtre des cookies se refuse sur sa première page.
 https://www.okeenea.com/
 https://www.okeenea.com/nos-offres/voirie
