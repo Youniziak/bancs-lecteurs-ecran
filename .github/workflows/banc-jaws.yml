@@ -87,15 +87,11 @@ jobs:
       - name: Inscrire la voix du banc
         shell: pwsh
         run: banc-jaws/voix/installer_voix.ps1
-      - name: Essai de la voix seule, avec un texte posé exprès
-        id: essai_voix
-        continue-on-error: true
-        run: python -I banc-jaws/voix/essai_voix.py
-      - name: Carte son virtuelle (seulement si l'essai de la voix a raté)
-        if: steps.essai_voix.outcome == 'failure'
+      - name: Carte son virtuelle (VB-CABLE, par LABSN/sound-ci-helpers)
+        # Sans carte son, Windows refuse de faire parler une voix (premier essai : erreur 0x8004503A de SAPI) ; avec
+        # VB-CABLE, le texte posé exprès arrive au banc, en 64 et 32 bits.
         uses: LABSN/sound-ci-helpers@8d23f568d34e481a2ce2bc94445795476d29b53a
-      - name: Essai de la voix, deuxième fois
-        if: steps.essai_voix.outcome == 'failure'
+      - name: Essai de la voix seule, avec un texte posé exprès
         run: python -I banc-jaws/voix/essai_voix.py
       - name: Télécharger JAWS 2026 hors ligne et vérifier son empreinte
         shell: pwsh

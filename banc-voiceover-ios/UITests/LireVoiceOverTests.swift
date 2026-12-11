@@ -5,6 +5,8 @@
 // droite, et rend ce que VoiceOver dit (utterance). VoiceOver n'est pas modifié.
 // Apple n'a pas confirmé que VoiceOver marche dans le simulateur (questions-réponses de la WWDC 2026) : c'est ce que
 // ce banc essaie d'abord.
+// Premier essai : enable() passe, mais currentSpeech() répond « No speech available » (code 3). Le banc note donc
+// maintenant l'état du service, attend plus longtemps, et essaie moveForward() même après une erreur.
 //
 // Variables (passées par xcodebuild, préfixe TEST_RUNNER_) : ADRESSES, des adresses séparées par « | » ; PAS, le
 // nombre de balayages au plus par page.
@@ -30,16 +32,28 @@ final class LireVoiceOverTests: XCTestCase {
             safari.open(url)
             _ = safari.wait(for: .runningForeground, timeout: 30)
             sleep(6)
-            do {
-                if !vo.isEnabled {
+            lignes.append("=== service : allumé avant = \(vo.isEnabled) ; \(vo.debugDescription) ===")
+            if !vo.isEnabled {
+                do {
                     try vo.enable()
-                    sleep(3)
+                } catch {
+                    lignes.append("=== erreur du banc (enable) : \(error) ===")
                 }
+                sleep(6)
+            }
+            lignes.append("=== service : allumé après = \(vo.isEnabled) ===")
+            do {
                 lignes.append("0\t\(try vo.currentSpeech().utterance)")
-                var avant = ""
-                var pareil = 0
-                for i in 1...max(pas, 1) {
+            } catch {
+                lignes.append("0\t[erreur du banc (currentSpeech) : \(error)]")
+            }
+            var avant = ""
+            var pareil = 0
+            var erreurs = 0
+            for i in 1...max(pas, 1) {
+                do {
                     let dit = try vo.moveForward().utterance
+                    erreurs = 0
                     lignes.append("\(i)\t\(dit)")
                     pareil = dit == avant ? pareil + 1 : 0
                     avant = dit
@@ -47,9 +61,15 @@ final class LireVoiceOverTests: XCTestCase {
                         lignes.append("=== arrêt du banc : la même phrase revient, bout de la page ===")
                         break
                     }
+                } catch {
+                    erreurs += 1
+                    lignes.append("\(i)\t[erreur du banc (moveForward) : \(error)]")
+                    if erreurs >= 5 {
+                        lignes.append("=== arrêt du banc : cinq erreurs de suite ===")
+                        break
+                    }
+                    sleep(2)
                 }
-            } catch {
-                lignes.append("=== erreur du banc : \(error) ===")
             }
             let capture = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             capture.name = "\(numero)_capture"

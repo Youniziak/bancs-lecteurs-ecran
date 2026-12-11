@@ -12,7 +12,9 @@ set -eu
 mkdir -p "$3"
 cle=$(mktemp)
 trap 'rm -f "$cle"' EXIT
-openssl pkeyutl -decrypt -inkey "$2" -pkeyopt rsa_padding_mode:oaep -in "$1/cle.chiffree" -out "$cle"
+# La clé tirée sous Windows finit par une fin de ligne de Windows (\r\n) ; OpenSSL, sous Windows, ne la garde pas dans
+# la phrase de passe, mais sous Linux il garderait le \r : on l'enlève (premier essai, « bad decrypt »).
+openssl pkeyutl -decrypt -inkey "$2" -pkeyopt rsa_padding_mode:oaep -in "$1/cle.chiffree" | tr -d '\r' > "$cle"
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$1/resultats.tgz.chiffre" -pass "file:$cle" | tar -xzf - -C "$3"
 echo "déchiffré dans $3"
 find "$3" -type f | sort | head -60

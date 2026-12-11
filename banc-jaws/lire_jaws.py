@@ -289,7 +289,9 @@ def demarrer_jaws():
     global T_JAWS
     exe = trouver_jaws()
     note(f'JAWS : {exe}, version {version_fichier(exe)}')
-    subprocess.Popen([str(exe)])
+    # Par le shell de Windows (ShellExecute), pas par CreateProcess : un lecteur d'écran a le droit « uiAccess », que
+    # CreateProcess refuse (premier essai : « [WinError 740] The requested operation requires elevation »).
+    os.startfile(str(exe))
     T_JAWS = time.time()
     note('JAWS démarré ; le mode de démonstration commence')
     vus, n, calme = set(), 0, 0
