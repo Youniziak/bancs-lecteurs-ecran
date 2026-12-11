@@ -68,3 +68,8 @@ avec un texte et une capture par page.
   ouverte. Chercher cette fenêtre dans d'autres processus que SpringBoard a arrêté le test (« kAXErrorServerNotFound »).
   Le banc réveille maintenant VoiceOver sur son application vide, jusqu'à ce qu'il réponde ; il reconnaît la fenêtre
   à ce que dit VoiceOver, et vérifie que chaque page est affichée (sinon, Safari la rouvre une fois).
+- Version 0.5 : la fenêtre « VoiceOver Gestures » se ferme (exécution 48757428802 : « VoiceOver Gestures », puis
+  double toucher sur OK, puis « Banc VoiceOver »), et les pages s'affichent. Mais VoiceOver, allumé pendant que Safari
+  ouvrait la page, est resté dans la barre de Safari (« Tabs Button »). Le banc éteint maintenant VoiceOver pendant que
+  Safari ouvre chaque page, puis le rallume : au troisième essai, allumé sur une page déjà affichée, il avait commencé
+  par le haut de la page. Fin de la page : quand VoiceOver passe à la barre de Safari (« Page Menu Button »).

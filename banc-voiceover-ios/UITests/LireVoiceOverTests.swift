@@ -15,6 +15,10 @@
 // d'autres processus que SpringBoard arrête le test (« kAXErrorServerNotFound »).
 // Le banc réveille donc VoiceOver d'abord sur son application vide, jusqu'à ce qu'il réponde, et y ferme la fenêtre
 // « VoiceOver Gestures » ; puis il vérifie que chaque page est bien affichée avant de la lire.
+// Cinquième essai (exécution 48757428802) : la fenêtre se ferme, les pages s'affichent, mais VoiceOver, allumé pendant
+// que Safari ouvrait la page, reste dans la barre de Safari (« Tabs Button »). Allumé quand la page est déjà affichée,
+// il commence par le haut de la page (troisième essai). Le banc éteint donc VoiceOver pendant que Safari ouvre chaque
+// page, et le rallume ensuite.
 //
 // Variables (passées par xcodebuild, préfixe TEST_RUNNER_) : ADRESSES, des adresses séparées par « | » ; PAS, le
 // nombre de balayages au plus par page.
@@ -25,9 +29,44 @@ import XCUIAutomation
 
 final class LireVoiceOverTests: XCTestCase {
     /// Ce que dit VoiceOver quand la fenêtre « VoiceOver Gestures » a son focus (exécution 48751015453). « OK Button »
-    /// seul ne compte que sur l'application vide du banc, qui n'a pas de bouton OK.
+    /// seul ne compte que sur l'application vide du banc, qui n'a pas de bouton OK (une page web peut en avoir un).
     private func fenetreGestes(_ dit: String) -> Bool {
         dit.contains("VoiceOver Gestures") || dit.contains("To go Home") || dit == "OK Button"
+    }
+
+    private func fenetreGestesSurUnePage(_ dit: String) -> Bool {
+        dit.contains("VoiceOver Gestures") || dit.contains("To go Home")
+    }
+
+    /// Allume VoiceOver s'il est éteint, puis l'appelle jusqu'à ce qu'il réponde (il ne démarre qu'au premier appel, et
+    /// répond quelques secondes plus tard). Rend sa première phrase, ou nil.
+    @MainActor
+    private func reveiller(_ vo: XCUIVoiceOverService, _ lignes: inout [String]) -> String? {
+        if !vo.isEnabled {
+            do {
+                try vo.enable()
+            } catch {
+                lignes.append("=== erreur du banc (enable) : \(error) ===")
+            }
+            sleep(3)
+        }
+        for essai in 1...20 {
+            do {
+                return try vo.moveForward().utterance
+            } catch {
+                lignes.append("réveil \(essai)\t[erreur du banc (moveForward) : \(error)]")
+                sleep(2)
+            }
+        }
+        return nil
+    }
+
+    /// La page est-elle affichée dans Safari ? Une vue web avec du texte (VoiceOver éteint : les questions au test
+    /// d'interface marchent normalement).
+    @MainActor
+    private func pageAffichee(_ safari: XCUIApplication) -> Bool {
+        let web = safari.webViews.firstMatch
+        return web.waitForExistence(timeout: 20) && web.staticTexts.firstMatch.waitForExistence(timeout: 10)
     }
 
     /// Allume VoiceOver sur l'application vide du banc, l'appelle jusqu'à ce qu'il réponde, puis ferme la fenêtre
@@ -38,34 +77,15 @@ final class LireVoiceOverTests: XCTestCase {
         appli.launch()
         sleep(2)
         lignes.append("=== service : allumé avant = \(vo.isEnabled) ; \(vo.debugDescription) ===")
-        if !vo.isEnabled {
-            do {
-                try vo.enable()
-            } catch {
-                lignes.append("=== erreur du banc (enable) : \(error) ===")
-            }
-            sleep(4)
-        }
-        var repond = false
-        for essai in 1...20 {
-            do {
-                let dit = try vo.moveForward().utterance
-                lignes.append("réveil \(essai)\t\(dit)")
-                repond = true
-                break
-            } catch {
-                lignes.append("réveil \(essai)\t[erreur du banc (moveForward) : \(error)]")
-                sleep(2)
-            }
-        }
-        guard repond else {
+        guard let premiere = reveiller(vo, &lignes) else {
             lignes.append("=== VoiceOver ne répond pas ===")
             return false
         }
+        lignes.append("réveil\t\(premiere)")
         // La fenêtre « VoiceOver Gestures » s'ouvre quelques secondes après le démarrage de VoiceOver.
         sleep(5)
         for essai in 1...3 {
-            var vu: [String] = []
+            var vu: [String] = essai == 1 ? [premiere] : []
             for _ in 1...3 {
                 if let dit = try? vo.moveForward().utterance {
                     vu.append(dit)
@@ -127,29 +147,45 @@ final class LireVoiceOverTests: XCTestCase {
             guard let url = URL(string: adresse) else { continue }
             let numero = String(format: "%02d", n + 1)
             var lignes = ["=== voiceover-ios : \(adresse) : élément suivant (balayage vers la droite), \(pas) fois au plus ==="]
+            if vo.isEnabled {
+                do {
+                    try vo.disable()
+                } catch {
+                    lignes.append("=== erreur du banc (disable) : \(error) ===")
+                }
+                sleep(2)
+            }
             safari.open(url)
             _ = safari.wait(for: .runningForeground, timeout: 30)
-            var affichee = safari.webViews.firstMatch.waitForExistence(timeout: 20)
+            var affichee = pageAffichee(safari)
             if !affichee {
                 lignes.append("=== la page ne s'affiche pas : Safari la rouvre ===")
                 safari.open(url)
-                affichee = safari.webViews.firstMatch.waitForExistence(timeout: 20)
+                affichee = pageAffichee(safari)
             }
-            lignes.append("=== page affichée : \(affichee) ; VoiceOver allumé : \(vo.isEnabled) ===")
-            sleep(4)
-            do {
-                lignes.append("0\t\(try vo.currentSpeech().utterance)")
-            } catch {
-                lignes.append("0\t[erreur du banc (currentSpeech) : \(error)]")
+            lignes.append("=== page affichée : \(affichee) ; VoiceOver rallumé maintenant ===")
+            sleep(2)
+            guard let premiere = reveiller(vo, &lignes) else {
+                lignes.append("=== VoiceOver ne répond pas ===")
+                garder(lignes, numero)
+                continue
             }
-            var avant = ""
+            lignes.append("1\t\(premiere)")
+            if fenetreGestesSurUnePage(premiere) {
+                lignes.append("=== la fenêtre « VoiceOver Gestures » est revenue ===")
+            }
+            var avant = premiere
             var pareil = 0
             var erreurs = 0
-            for i in 1...max(pas, 1) {
+            for i in 2...max(pas, 2) {
                 do {
                     let dit = try vo.moveForward().utterance
                     erreurs = 0
                     lignes.append("\(i)\t\(dit)")
+                    if dit == "Page Menu Button" || (dit.hasPrefix("Address ") && dit.contains("Text field")) {
+                        lignes.append("=== arrêt du banc : VoiceOver passe à la barre de Safari, fin de la page ===")
+                        break
+                    }
                     pareil = dit == avant ? pareil + 1 : 0
                     avant = dit
                     if pareil >= 4 {
