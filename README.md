@@ -1,0 +1,50 @@
+# Bancs de lecteurs d'écran
+
+Ces bancs font lire des pages web par de vrais lecteurs d'écran, sur les machines de GitHub. Ils gardent, mot pour mot,
+ce que les lecteurs d'écran disent. On ne devine pas ce qu'un lecteur d'écran dirait : on l'écoute.
+
+- `banc-jaws/` : JAWS 2026, sur Windows, avec Chrome.
+- `banc-voiceover-ios/` : VoiceOver d'iOS, dans Safari, sur un iPhone simulé (Xcode 27).
+
+## Les règles
+
+- On ne modifie pas les lecteurs d'écran. On passe par ce qu'ils offrent eux-mêmes : les voix de Windows pour JAWS,
+  l'interface de test d'Apple pour VoiceOver.
+- On respecte leurs licences et leurs limites. JAWS tourne en mode de démonstration : 40 minutes par machine, sans
+  jamais contourner cette limite.
+- Une piste n'est pas un résultat. Chaque banc lit d'abord des pages avec des fautes posées exprès (`demo/`). Tant
+  qu'il ne les fait pas entendre, on ne croit pas ce qu'il dit des autres pages.
+- Les pages lues sont des pages web publiques (listes dans `listes/`).
+
+## Les résultats sont chiffrés
+
+Le code est public. Les relevés ne le sont pas : à la fin de chaque exécution, tout ce que le banc a gardé est chiffré
+avec une clé tirée au hasard (AES-256). Cette clé est elle-même chiffrée avec la clé publique du dépôt
+(`cle_publique_resultats.pem`, RSA 4096). Seule la clé privée, gardée hors du dépôt, peut tout rouvrir. Les deux
+fichiers chiffrés sont rangés dans l'artefact de l'exécution, pour 7 jours. Le journal public de l'exécution ne montre
+pas ce que disent les lecteurs d'écran, sauf pour les pages d'essai du banc.
+
+Pour lire un résultat : télécharger l'artefact dans un dossier, puis
+
+```
+./dechiffrer.sh <dossier de l'artefact> <clé privée> resultats/
+```
+
+Réponse attendue : « déchiffré dans resultats/ », puis la liste des fichiers.
+
+## Lancer un banc
+
+Chaque envoi sur `main` qui touche un banc le lance sur ses pages d'essai. À la main :
+
+```
+gh workflow run banc-jaws.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
+gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f adresses='https://…|https://…'
+```
+
+Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.
+
+Les machines ordinaires de GitHub sont gratuites pour un dépôt public.
+
+## Licence
+
+Pas encore choisie : tous droits réservés pour l'instant.

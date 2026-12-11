@@ -1,0 +1,11 @@
+# Échantillon du site d'Okeenea pour VoiceOver (10 décembre 2026) : une page par type, le formulaire de contact,
+# une page en anglais, des pages avec cadres (vidéos, podcasts) et les mentions légales.
+https://www.okeenea.com/nos-offres/voirie
+https://www.okeenea.com/nos-produits/feux-sonores
+https://www.okeenea.com/cas-concret/metropole-de-lyon
+https://www.okeenea.com/contact
+https://www.okeenea.com/en/home
+https://www.okeenea.com/nos-podcasts
+https://www.okeenea.com/histoire-et-engagements
+https://www.okeenea.com/acte-europeen-sur-laccessibilite-ue-2019-882-mise-en-conformite
+https://www.okeenea.com/mentions-legales

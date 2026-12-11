@@ -1,0 +1,4 @@
+LIBRARY voix_banc
+EXPORTS
+    DllGetClassObject PRIVATE
+    DllCanUnloadNow PRIVATE

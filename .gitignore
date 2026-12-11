@@ -1,0 +1,5 @@
+resultats/
+*.chiffre
+banc-voiceover-ios/BancVO.xcodeproj/
+banc-voiceover-ios/sortie/
+__pycache__/

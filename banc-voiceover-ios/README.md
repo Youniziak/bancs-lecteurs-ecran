@@ -1,0 +1,58 @@
+# Banc VoiceOver sur iOS
+
+Ce banc essaie de faire lire des pages web par le vrai VoiceOver d'iOS, dans Safari, sur un iPhone simulé. Il relève
+par écrit, mot pour mot, ce que VoiceOver dit.
+
+## La piste
+
+On ne modifie pas VoiceOver : il n'est pas libre, et ce ne serait plus le vrai VoiceOver.
+
+Depuis Xcode 27 et iOS 27, Apple donne une interface pour piloter VoiceOver dans les tests d'interface :
+`XCUIVoiceOverService` (cadre XCUIAutomation). `enable()` allume VoiceOver. `moveForward()` passe à l'élément suivant,
+comme un balayage vers la droite, et rend ce que VoiceOver dit (`utterance`, par exemple « Add Favorites, button »).
+
+Ce qui n'est pas sûr : Apple dit que cette interface sert à tester VoiceOver « sur votre appareil iOS depuis un Mac ».
+Pour le simulateur, l'équipe d'Apple a seulement dit, aux questions-réponses de la WWDC 2026 : « à ma connaissance,
+ça devrait marcher dans le simulateur ». Ce banc essaie d'abord ça. Une piste n'est pas un résultat.
+
+## Ce que fait une exécution
+
+1. Une machine macOS de GitHub, image Xcode 27 (étiquette `xcode-27`, processeur Apple).
+2. XcodeGen (licence MIT) fabrique un petit projet Xcode : une application vide, et le test
+   `UITests/LireVoiceOverTests.swift`.
+3. Un iPhone simulé démarre, avec le dernier iOS installé (`simulateur.py`).
+4. Les pages d'essai (`demo/`, avec des fautes posées exprès) sont servies sur la machine.
+5. Le test ouvre chaque page dans Safari, allume VoiceOver, et fait jusqu'à `PAS` balayages vers la droite. Chaque
+   phrase est gardée, avec une capture d'écran.
+6. Tout est chiffré, puis gardé dans l'artefact de l'exécution (voir le README du dépôt). Le journal public ne montre
+   ce que dit VoiceOver que pour les pages d'essai.
+
+## Lancer le banc
+
+Chaque envoi sur `main` qui touche le banc lance la lecture des pages d'essai.
+
+À la main :
+
+```
+gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f adresses='https://www.okeenea.com/|https://webzine.okeenea.com/'
+```
+
+Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.
+
+Les résultats sont dans l'artefact chiffré `banc-voiceover-ios-resultats-chiffres` : `xcodebuild.log`, et `pieces/`,
+avec un texte et une capture par page.
+
+## Limites
+
+- Seul le balayage vers la droite est piloté : pas de rotor (titres, liens), pas de double-tape.
+- iOS simulé, pas un vrai iPhone : la voix n'est pas écoutée, les gestes ne sont pas faits avec un doigt.
+
+## Historique
+
+- 11 décembre 2026, version 0.1 : premier montage. Premier essai, 3 minutes 45 : la machine `xcode-27` existe bien.
+  Elle a macOS 27.0.1, Xcode 27.1, et des iPhone simulés en iOS 27.0, 27.1 et 27.2 (plus un iOS 27.2 réservé à
+  l'« iPhone Duo », pliable). XcodeGen fabrique le projet. Le test n'a pas été lancé : le serveur des pages d'essai ne
+  répondait pas sur localhost:8000. Corrigé (127.0.0.1:8765, journal du serveur affiché s'il ne répond pas) ;
+  `simulateur.py` ne garde que les iOS ordinaires.
+- Version 0.2 : le banc passe dans ce dépôt public ; résultats chiffrés. VoiceOver d'iOS n'a pas encore été piloté :
+  on ne sait pas encore s'il marche dans le simulateur.

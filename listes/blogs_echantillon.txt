@@ -1,0 +1,26 @@
+# Échantillon des deux blogs d'Okeenea (11 décembre 2026), choisi comme dans un audit RGAA : l'accueil, les pages
+# obligatoires ou utiles (à propos, mentions légales, contact), les formulaires, une liste par catégorie, une recherche,
+# et des articles de chaque sorte (long guide avec tableaux, vidéo, infographie, série, entretien).
+# Le blog en français (webzine.okeenea.com) d'abord : sa fenêtre des cookies (Axeptio) se refuse sur la première page.
+https://webzine.okeenea.com/
+https://webzine.okeenea.com/a-propos/
+https://webzine.okeenea.com/mentions-legales/
+https://webzine.okeenea.com/inscription-newsletter/
+https://webzine.okeenea.com/nos-livres-blancs/
+https://webzine.okeenea.com/podcast-serie-noire-pour-une-canne-blanche/
+https://webzine.okeenea.com/category/bonnes-pratique-astuces/
+https://webzine.okeenea.com/?s=bande+de+guidage
+https://webzine.okeenea.com/bande-de-guidage-guide-complet/
+https://webzine.okeenea.com/guide-complet-feux-sonores/
+https://webzine.okeenea.com/infographie-smartphones-handicap/
+https://webzine.okeenea.com/serie-noire-pour-une-canne-blanche-les-captchas/
+https://www.inclusivecitymaker.com/
+https://www.inclusivecitymaker.com/contact/
+https://www.inclusivecitymaker.com/newsletter/
+https://www.inclusivecitymaker.com/visual-disability/
+https://www.inclusivecitymaker.com/meet-lise-wagner/
+https://www.inclusivecitymaker.com/?s=beacon
+https://www.inclusivecitymaker.com/maas-inclusive-mobility-trip-planner/
+https://www.inclusivecitymaker.com/guide-accessible-pedestrian-signals/
+https://www.inclusivecitymaker.com/infographic-smartphone-use-disabled-people/
+https://www.inclusivecitymaker.com/history-braille-writing/

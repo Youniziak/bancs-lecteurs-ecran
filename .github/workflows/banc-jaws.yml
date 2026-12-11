@@ -1,0 +1,163 @@
+# Banc JAWS : sur une machine Windows de GitHub, JAWS 2026, en mode de démonstration (40 minutes), lit des pages dans
+# Chrome, et le banc garde tout ce qu'il dit. JAWS n'est pas modifié : il parle avec la synthèse SAPI 5 de Windows et
+# une voix qui ne fait aucun son, mais envoie chaque texte au banc (voir banc-jaws/README.md).
+# Se lance à chaque envoi sur main qui touche le banc (il lit alors les pages d'essai, avec des fautes posées exprès),
+# et à la main : gh workflow run banc-jaws.yml -f liste=listes/<fichier>.txt
+# Les résultats sont chiffrés avant d'être gardés (secret CLE_RESULTATS) : le dépôt est public, les relevés non.
+name: banc-jaws
+
+on:
+  push:
+    branches: [main]
+    paths: ['banc-jaws/**', 'demo/**', 'listes/essai.txt', '.github/workflows/banc-jaws.yml']
+  workflow_dispatch:
+    inputs:
+      liste:
+        description: "Fichier de pages, depuis la racine du dépôt (une adresse par ligne)"
+        required: false
+        default: "listes/essai.txt"
+      pas:
+        description: "Appuis sur Flèche bas au plus, par page"
+        required: false
+        default: "80"
+      titres:
+        description: "Appuis sur H au plus, par page"
+        required: false
+        default: "40"
+      tabs:
+        description: "Appuis sur Tab au plus, par page"
+        required: false
+        default: "40"
+      modes:
+        description: "Façons de lire : parcours, titres, tabulation (séparées par des virgules)"
+        required: false
+        default: "parcours,titres,tabulation"
+      fin:
+        description: "Le parcours s'arrête sur ce qui vérifie cette expression (début du pied de page)"
+        required: false
+        default: ""
+      fin_tab:
+        description: "La tabulation s'arrête sur ce qui vérifie cette expression (premier lien du pied de page)"
+        required: false
+        default: ""
+      lots:
+        description: "Machines qui se partagent la liste, en JSON (par exemple [1,2,3])"
+        required: false
+        default: "[1]"
+      captures:
+        description: "Captures d'écran : 1 (oui) ou 0 (non)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  jaws:
+    runs-on: windows-2025
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: ${{ fromJSON(github.event_name == 'push' && '[1]' || inputs.lots || '[1]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Paquets Python du pilote (versions fixées)
+        run: python -m pip install --disable-pip-version-check -r banc-jaws/requirements.txt
+      - name: Compilateur de Visual Studio, 64 bits
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Construire la voix du banc, 64 bits
+        shell: pwsh
+        run: banc-jaws/voix/construire_voix.ps1 -Arch x64
+      - name: Compilateur de Visual Studio, 32 bits
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+      - name: Construire la voix du banc, 32 bits
+        shell: pwsh
+        run: banc-jaws/voix/construire_voix.ps1 -Arch x86
+      - name: Inscrire la voix du banc
+        shell: pwsh
+        run: banc-jaws/voix/installer_voix.ps1
+      - name: Essai de la voix seule, avec un texte posé exprès
+        id: essai_voix
+        continue-on-error: true
+        run: python -I banc-jaws/voix/essai_voix.py
+      - name: Carte son virtuelle (seulement si l'essai de la voix a raté)
+        if: steps.essai_voix.outcome == 'failure'
+        uses: LABSN/sound-ci-helpers@8d23f568d34e481a2ce2bc94445795476d29b53a
+      - name: Essai de la voix, deuxième fois
+        if: steps.essai_voix.outcome == 'failure'
+        run: python -I banc-jaws/voix/essai_voix.py
+      - name: Télécharger JAWS 2026 hors ligne et vérifier son empreinte
+        shell: pwsh
+        run: |
+          # Adresse et empreinte : manifeste winget FreedomScientific.JAWS.2026, version 2026.2609.91.400 (23 novembre 2026)
+          $url = 'https://software.vfo.digital/JAWS/2026/2026.2609.91.400/FAAA2164-F780-4BA5-81CA-83BE747BE120/J2026.2609.91.400-Offline-x64.exe'
+          $attendu = '6276D21CD7E14A0AEF84238DEA801497B03F544CAD1B0F5657E81D9985372461'
+          $f = Join-Path $env:RUNNER_TEMP 'J2026-Offline-x64.exe'
+          $ProgressPreference = 'SilentlyContinue'
+          Invoke-WebRequest -Uri $url -OutFile $f
+          $h = (Get-FileHash $f -Algorithm SHA256).Hash
+          if ($h -ne $attendu) { throw "empreinte inattendue : $h" }
+          Write-Host "empreinte vérifiée : $h ($((Get-Item $f).Length) octets)"
+      - name: Installer JAWS sans fenêtre
+        shell: pwsh
+        run: |
+          $f = Join-Path $env:RUNNER_TEMP 'J2026-Offline-x64.exe'
+          $log = Join-Path $env:RUNNER_TEMP 'jaws_installation.log'
+          $p = Start-Process -Wait -PassThru -FilePath $f -ArgumentList '/Type', 'Silent', '/DisableExternalServices', '/Log', "`"$log`""
+          Write-Host "code de l'installateur : $($p.ExitCode) (0 : réussi ; 3010 : réussi, redémarrage demandé)"
+          Get-ChildItem 'C:\Program Files\Freedom Scientific' -Directory -Recurse -Depth 2 | ForEach-Object FullName
+          if (-not (Test-Path 'C:\Program Files\Freedom Scientific\JAWS\2026\jfw.exe')) { throw 'jfw.exe absent après installation' }
+      - name: JAWS lit les pages
+        env:
+          LISTE: ${{ github.event_name == 'push' && 'listes/essai.txt' || inputs.liste }}
+          PAS: ${{ inputs.pas || '80' }}
+          TITRES: ${{ inputs.titres || '40' }}
+          TABS: ${{ inputs.tabs || '40' }}
+          MODES: ${{ inputs.modes || 'parcours,titres,tabulation' }}
+          FIN: ${{ github.event_name == 'push' && '^\s*(notre société|our company)\s*$' || inputs.fin }}
+          FIN_TAB: ${{ github.event_name == 'push' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
+          CAPTURES: ${{ inputs.captures || '1' }}
+          LOT: ${{ strategy.job-index }}
+          LOTS: ${{ strategy.job-total }}
+        run: python -I banc-jaws/lire_jaws.py
+      - name: Garder les journaux d'installation
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force banc-jaws/sortie | Out-Null
+          Copy-Item (Join-Path $env:RUNNER_TEMP 'jaws_installation*.log') banc-jaws/sortie/ -ErrorAction SilentlyContinue
+      - name: Chiffrer les résultats (le code est public, les relevés ne le sont pas)
+        # Une clé tirée au hasard chiffre les résultats (AES-256) ; elle-même est chiffrée avec la clé publique du dépôt
+        # (cle_publique_resultats.pem). Seule la clé privée, gardée hors du dépôt, rouvre le tout (dechiffrer.sh).
+        if: always()
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'chiffre'
+          New-Item -ItemType Directory -Force $d | Out-Null
+          tar -czf "$env:RUNNER_TEMP/resultats.tgz" -C banc-jaws sortie
+          if ($LASTEXITCODE -ne 0) { throw "tar : code $LASTEXITCODE" }
+          openssl rand -out "$env:RUNNER_TEMP/cle" -hex 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$env:RUNNER_TEMP/resultats.tgz" -out "$d/resultats.tgz.chiffre" -pass "file:$env:RUNNER_TEMP/cle"
+          if ($LASTEXITCODE -ne 0) { throw "chiffrement : code $LASTEXITCODE" }
+          openssl pkeyutl -encrypt -pubin -inkey cle_publique_resultats.pem -pkeyopt rsa_padding_mode:oaep -in "$env:RUNNER_TEMP/cle" -out "$d/cle.chiffree"
+          if ($LASTEXITCODE -ne 0) { throw "chiffrement de la clé : code $LASTEXITCODE" }
+          Remove-Item "$env:RUNNER_TEMP/cle", "$env:RUNNER_TEMP/resultats.tgz"
+          Get-ChildItem $d | ForEach-Object { Write-Host "$($_.Name) : $($_.Length) octets" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-jaws-resultats-chiffres-${{ matrix.lot }}
+          path: ${{ runner.temp }}/chiffre/
+          retention-days: 7
+          if-no-files-found: warn
