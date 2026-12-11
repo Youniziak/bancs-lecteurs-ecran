@@ -149,7 +149,7 @@ class INPUT(ctypes.Structure):
 
 VK = {'down': 0x28, 'up': 0x26, 'home': 0x24, 'end': 0x23, 'insert': 0x2D, 'ctrl': 0xA2, 'shift': 0xA0,
       'alt': 0xA4, 'tab': 0x09, 'enter': 0x0D, 'esc': 0x1B, 'space': 0x20, 'f6': 0x75, 'h': 0x48, 's': 0x53,
-      't': 0x54, 'j': 0x4A}
+      't': 0x54, 'j': 0x4A, 'l': 0x4C, 'v': 0x56}
 ETENDUES = {0x28, 0x26, 0x24, 0x23, 0x2D, 0x25, 0x27, 0x21, 0x22, 0x2E}
 
 
@@ -159,6 +159,24 @@ def _envoie(vk, haut=False):
     inp = INPUT(type=INPUT_KEYBOARD, u=_UNION(ki=KEYBDINPUT(vk, scan, flags, 0, 0)))
     if user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(INPUT)) != 1:
         raise OSError(f'SendInput : erreur {ctypes.get_last_error()}')
+
+
+def presse_papiers(texte):
+    """Met un texte dans le presse-papiers de Windows (quelques essais : un autre programme peut l'occuper)."""
+    import win32clipboard
+    for essai in range(5):
+        try:
+            win32clipboard.OpenClipboard()
+        except Exception:  # noqa: BLE001
+            time.sleep(0.3)
+            continue
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardText(texte, win32clipboard.CF_UNICODETEXT)
+            return
+        finally:
+            win32clipboard.CloseClipboard()
+    raise OSError('presse-papiers occupé')
 
 
 def touches(*noms):
@@ -569,8 +587,27 @@ class Banc:
         return None
 
     def ouvrir(self, page, cible):
+        """Ouvre la page comme une personne : Ctrl+L, l'adresse collée, Entrée ; Chrome met alors le focus dans la page.
+        Avec page.goto, le focus restait dans la barre d'adresse, où la tabulation de la page d'avant l'avait laissé :
+        les touches allaient à la barre d'adresse (exécution 48753286471)."""
+        self.premier_plan_chrome()
+        presse_papiers(cible['adresse'])
+        touches('ctrl', 'l')
+        time.sleep(0.6)
+        touches('ctrl', 'v')
+        time.sleep(0.6)
+        self.parole.attendre(calme=0.6, maxi=3)      # ce que JAWS dit de la barre d'adresse : pas gardé
         self.parole.nouveau()
-        page.goto(cible['adresse'], wait_until='load')
+        try:
+            with page.expect_event('load', timeout=60000):
+                touches('enter')
+        except Exception as e:  # noqa: BLE001
+            raison = re.sub(r'\s+', ' ', str(e))[:150]
+            note(f'{cible["nom"]} : la barre d\'adresse n\'a pas ouvert la page ({raison}) ; '
+                 'ouverte par Playwright, puis Échap et F6 pour aller dans la page')
+            page.goto(cible['adresse'], wait_until='load')
+            touches('esc')
+            touches('f6')
         time.sleep(1.5)
         cookies = self.refuser_cookies(page)
         self.premier_plan_chrome()
@@ -626,6 +663,9 @@ class Banc:
                 compte['titres'] = i
                 if re.search(r'no more headings|pas d.autre titre|aucun titre', p, re.I):
                     break
+                if re.search(r'wrapping to top|retour au début', p, re.I):     # JAWS repart du premier titre
+                    lignes.append('=== arrêt du banc : JAWS repart du premier titre ===')
+                    break
                 pareil = pareil + 1 if p == avant else 0
                 avant = p
                 if pareil >= 2:
@@ -646,7 +686,7 @@ class Banc:
                 if FIN_TAB and FIN_TAB.search(p):
                     lignes.append('=== arrêt du banc : premier lien du pied de page ===')
                     break
-                if re.search(r'address and search bar|barre d.adresse|tool ?bar|google chrome', p, re.I):
+                if re.search(r'address and search bar|barre d.adresse|tool ?bar|google chrome|tab search', p, re.I):
                     lignes.append('=== arrêt du banc : Tab est sorti de la page ===')
                     break
                 annonces.append(p)

@@ -114,6 +114,13 @@ jobs:
           Write-Host "code de l'installateur : $($p.ExitCode) (0 : réussi ; 3010 : réussi, redémarrage demandé)"
           Get-ChildItem 'C:\Program Files\Freedom Scientific' -Directory -Recurse -Depth 2 | ForEach-Object FullName
           if (-not (Test-Path 'C:\Program Files\Freedom Scientific\JAWS\2026\jfw.exe')) { throw 'jfw.exe absent après installation' }
+      - name: Chrome sans proposition de traduction (règle « TranslateEnabled »)
+        # Sinon Chrome propose de traduire les pages en français, et JAWS lit cette fenêtre au chargement (exécution
+        # 48753286471 : « Translate this page? »). Règle d'entreprise de Chrome, sur la machine jetable seulement.
+        shell: pwsh
+        run: |
+          reg add 'HKLM\SOFTWARE\Policies\Google\Chrome' /v TranslateEnabled /t REG_DWORD /d 0 /f
+          reg query 'HKLM\SOFTWARE\Policies\Google\Chrome' /v TranslateEnabled
       - name: JAWS lit les pages
         env:
           LISTE: ${{ github.event_name == 'push' && 'listes/essai.txt' || inputs.liste }}

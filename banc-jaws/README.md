@@ -38,8 +38,10 @@ même appel, avec une espace entre deux : chaque message du serveur est une phra
    démarre JAWS par le shell de Windows, puis choisit « Continue to Run in 40 Minute Mode » dans la fenêtre
    d'activation. Il ne touche jamais la fenêtre principale de JAWS. Puis il vérifie, avec un texte posé exprès (dit par
    l'interface officielle de JAWS pour les programmes, FSAPI), que le banc entend JAWS.
-6. Pour chaque page : ce que JAWS dit au chargement, puis Flèche bas ligne par ligne, puis H (titre suivant), puis Tab.
-   Ce sont de vraies touches de Windows (SendInput), comme celles d'un clavier.
+6. Pour chaque page : elle s'ouvre comme pour une personne (Ctrl+L, l'adresse, Entrée), pour que le focus soit dans
+   la page. Puis ce que JAWS dit au chargement, Flèche bas ligne par ligne, H (titre suivant), et Tab. Ce sont de
+   vraies touches de Windows (SendInput), comme celles d'un clavier. Chrome ne propose pas de traduire les pages
+   (règle d'entreprise « TranslateEnabled », sur la machine jetable seulement).
 7. Tout est chiffré, puis gardé dans l'artefact de l'exécution (voir le README du dépôt).
 
 ## Le mode de démonstration
@@ -78,3 +80,10 @@ de la voix, et un dossier par page (`jaws_chargement.txt`, `jaws_parcours.txt`, 
   Le profil de voix « SAPI 5X 64 », réglé avant le démarrage, marche : le texte posé est arrivé, un mot par morceau.
   Le banc cherchait la phrase entière dans un seul morceau, et s'est arrêté à tort. Corrigé : les morceaux sont
   recollés, dans la voix et dans le banc.
+- Version 0.5 : JAWS lit la page d'essai (exécution 48753286471). Il fait entendre les quatre fautes posées : « Unlabeled
+  2 Button » (bouton sans nom) ; « Unlabeled graphic Graphic w AAA Cw AAAQABAAAC Ak QBA Ds equals » (lien-image sans
+  texte : JAWS lit un bout du code de l'image) ; « same page link home additional content available » (le nom anglais
+  « home » à la place d'« Accueil ») ; « heading level 3 Un titre de niveau 3 après le niveau 1 ». Le témoin :
+  « Envoyer le message Button ». Trois défauts du banc, corrigés : la tabulation laissait le focus dans la barre
+  d'adresse, et les pages suivantes n'étaient pas lues (les touches allaient à la barre d'adresse) ; la touche H
+  tournait en rond (« wrapping to top ») ; Chrome proposait de traduire la page.
