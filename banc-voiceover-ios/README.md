@@ -79,3 +79,6 @@ avec un texte et une capture par page.
   Bouton ». Deux limites : le titre de niveau 1 manquait (le réveil de VoiceOver fait déjà un pas : le banc revient
   maintenant d'un pas) ; les phrases s'arrêtent à 64 caractères (« Une phrase longue, écrite exprès pour vérifier que
   le banc garde »). Le banc note maintenant la description complète de la réponse du service pour ces phrases.
+- Version 0.7 : essai raté (exécution 48763020916). Le processus de VoiceOver tournait, mais aucun des 20 appels n'est
+  passé (« Failed to send moveForward command »), sans fenêtre ni focus à l'écran. Le démarrage de VoiceOver n'est donc
+  pas toujours le même. Le banc éteint et rallume maintenant VoiceOver toutes les 6 erreurs (24 essais au plus).

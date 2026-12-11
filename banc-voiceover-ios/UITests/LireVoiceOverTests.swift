@@ -62,12 +62,21 @@ final class LireVoiceOverTests: XCTestCase {
             }
             sleep(3)
         }
-        for essai in 1...20 {
+        for essai in 1...24 {
             do {
                 return try vo.moveForward()
             } catch {
                 lignes.append("réveil \(essai)\t[erreur du banc (moveForward) : \(error)]")
-                sleep(2)
+                if essai % 6 == 0 {
+                    // Exécution 48763020916 : VoiceOver tournait, mais aucun appel ne passait. Éteint puis rallumé.
+                    lignes.append("=== VoiceOver ne répond pas : éteint, puis rallumé ===")
+                    try? vo.disable()
+                    sleep(3)
+                    try? vo.enable()
+                    sleep(4)
+                } else {
+                    sleep(2)
+                }
             }
         }
         return nil
