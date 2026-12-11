@@ -92,9 +92,16 @@ final class LireVoiceOverTests: XCTestCase {
         if pageAffichee(safari) {
             return true
         }
-        lignes.append("=== la page ne s'affiche pas : Safari fermé, puis la page rouverte ===")
-        safari.terminate()
-        sleep(2)
+        // Fermer Safari seulement s'il tourne : sinon le test s'arrête (« does not have a process ID », exécution
+        // 48776195565). Puis Safari est relancé, et la page rouverte.
+        lignes.append("=== la page ne s'affiche pas (Safari : état \(safari.state.rawValue)) : Safari relancé, puis la page rouverte ===")
+        if safari.state == .runningForeground || safari.state == .runningBackground
+            || safari.state == .runningBackgroundSuspended {
+            safari.terminate()
+            sleep(2)
+        }
+        safari.launch()
+        _ = safari.wait(for: .runningForeground, timeout: 30)
         safari.open(url)
         _ = safari.wait(for: .runningForeground, timeout: 30)
         return pageAffichee(safari)

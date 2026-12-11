@@ -105,3 +105,5 @@ avec un texte et une capture par page.
   journal le montre), mais aucun appel du service n'est passé, même en l'éteignant et le rallumant. Sur six essais
   récents, le départ a raté deux fois. Le workflow refait donc le test après un redémarrage de l'iPhone simulé, trois
   fois au plus, quand VoiceOver ne répond pas au départ (le projet vofocus dit que seul un redémarrage répare ce défaut).
+  Exécution 48776195565 : départ réussi du premier coup, puis le test s'est arrêté en voulant fermer Safari, qui ne
+  tournait pas (« does not have a process ID ») ; Safari n'est maintenant fermé que s'il tourne, puis relancé.
