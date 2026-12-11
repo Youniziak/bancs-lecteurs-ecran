@@ -73,3 +73,9 @@ avec un texte et une capture par page.
   ouvrait la page, est resté dans la barre de Safari (« Tabs Button »). Le banc éteint maintenant VoiceOver pendant que
   Safari ouvre chaque page, puis le rallume : au troisième essai, allumé sur une page déjà affichée, il avait commencé
   par le haut de la page. Fin de la page : quand VoiceOver passe à la barre de Safari (« Page Menu Button »).
+- Version 0.6 : VoiceOver lit la page d'essai dans l'iPhone simulé (exécution 48760129896). Il fait entendre les
+  quatre fautes posées : « Bouton » (bouton sans nom), « Lien interne » (lien-image sans texte), « home Lien interne »
+  (nom anglais), « Un titre de niveau 3 après le niveau 1 Niveau d’en-tête 3 » ; le témoin : « Envoyer le message
+  Bouton ». Deux limites : le titre de niveau 1 manquait (le réveil de VoiceOver fait déjà un pas : le banc revient
+  maintenant d'un pas) ; les phrases s'arrêtent à 64 caractères (« Une phrase longue, écrite exprès pour vérifier que
+  le banc garde »). Le banc note maintenant la description complète de la réponse du service pour ces phrases.

@@ -19,6 +19,10 @@
 // que Safari ouvrait la page, reste dans la barre de Safari (« Tabs Button »). Allumé quand la page est déjà affichée,
 // il commence par le haut de la page (troisième essai). Le banc éteint donc VoiceOver pendant que Safari ouvre chaque
 // page, et le rallume ensuite.
+// Sixième essai (exécution 48760129896) : VoiceOver lit la page d'essai et fait entendre les quatre fautes posées. Deux
+// limites : le réveil fait déjà un pas, et le premier élément (le titre de niveau 1) manquait ; et les phrases
+// s'arrêtent à 64 caractères (trois phrases différentes, toutes coupées à 64). Le banc fait donc un pas en arrière
+// après le réveil, et note la description complète de la réponse du service quand une phrase fait 64 caractères.
 //
 // Variables (passées par xcodebuild, préfixe TEST_RUNNER_) : ADRESSES, des adresses séparées par « | » ; PAS, le
 // nombre de balayages au plus par page.
@@ -38,10 +42,18 @@ final class LireVoiceOverTests: XCTestCase {
         dit.contains("VoiceOver Gestures") || dit.contains("To go Home")
     }
 
+    /// Une phrase de VoiceOver pour le relevé. Une phrase de 64 caractères ou plus a peut-être été coupée par le
+    /// service : sa description complète est ajoutée, pour voir si le reste y est.
+    @MainActor
+    private func texte(_ sortie: XCUIVoiceOverService.Output) -> String {
+        let dit = sortie.utterance
+        return dit.count >= 64 ? "\(dit)\t[64 caractères : description du service : \(sortie.debugDescription)]" : dit
+    }
+
     /// Allume VoiceOver s'il est éteint, puis l'appelle jusqu'à ce qu'il réponde (il ne démarre qu'au premier appel, et
     /// répond quelques secondes plus tard). Rend sa première phrase, ou nil.
     @MainActor
-    private func reveiller(_ vo: XCUIVoiceOverService, _ lignes: inout [String]) -> String? {
+    private func reveiller(_ vo: XCUIVoiceOverService, _ lignes: inout [String]) -> XCUIVoiceOverService.Output? {
         if !vo.isEnabled {
             do {
                 try vo.enable()
@@ -52,7 +64,7 @@ final class LireVoiceOverTests: XCTestCase {
         }
         for essai in 1...20 {
             do {
-                return try vo.moveForward().utterance
+                return try vo.moveForward()
             } catch {
                 lignes.append("réveil \(essai)\t[erreur du banc (moveForward) : \(error)]")
                 sleep(2)
@@ -77,10 +89,11 @@ final class LireVoiceOverTests: XCTestCase {
         appli.launch()
         sleep(2)
         lignes.append("=== service : allumé avant = \(vo.isEnabled) ; \(vo.debugDescription) ===")
-        guard let premiere = reveiller(vo, &lignes) else {
+        guard let sortie = reveiller(vo, &lignes) else {
             lignes.append("=== VoiceOver ne répond pas ===")
             return false
         }
+        let premiere = sortie.utterance
         lignes.append("réveil\t\(premiere)")
         // La fenêtre « VoiceOver Gestures » s'ouvre quelques secondes après le démarrage de VoiceOver.
         sleep(5)
@@ -165,23 +178,32 @@ final class LireVoiceOverTests: XCTestCase {
             }
             lignes.append("=== page affichée : \(affichee) ; VoiceOver rallumé maintenant ===")
             sleep(2)
-            guard let premiere = reveiller(vo, &lignes) else {
+            guard let sortie = reveiller(vo, &lignes) else {
                 lignes.append("=== VoiceOver ne répond pas ===")
                 garder(lignes, numero)
                 continue
             }
-            lignes.append("1\t\(premiere)")
-            if fenetreGestesSurUnePage(premiere) {
+            // Le réveil a déjà fait un pas : un pas en arrière rend l'élément qui avait le focus (le haut de la page).
+            var k = 0
+            if let retour = try? vo.moveBackward() {
+                k += 1
+                lignes.append("\(k)\t\(texte(retour))\t(pas en arrière, après le réveil)")
+                _ = try? vo.moveForward()
+            }
+            k += 1
+            lignes.append("\(k)\t\(texte(sortie))")
+            if fenetreGestesSurUnePage(sortie.utterance) {
                 lignes.append("=== la fenêtre « VoiceOver Gestures » est revenue ===")
             }
-            var avant = premiere
+            var avant = sortie.utterance
             var pareil = 0
             var erreurs = 0
-            for i in 2...max(pas, 2) {
+            for i in (k + 1)...max(pas, k + 1) {
                 do {
-                    let dit = try vo.moveForward().utterance
+                    let reponse = try vo.moveForward()
+                    let dit = reponse.utterance
                     erreurs = 0
-                    lignes.append("\(i)\t\(dit)")
+                    lignes.append("\(i)\t\(texte(reponse))")
                     if dit == "Page Menu Button" || (dit.hasPrefix("Address ") && dit.contains("Text field")) {
                         lignes.append("=== arrêt du banc : VoiceOver passe à la barre de Safari, fin de la page ===")
                         break
