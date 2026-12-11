@@ -29,9 +29,16 @@ TEMP="${RUNNER_TEMP:-/tmp}"
 mkdir -p sortie
 : > sortie/retenus.txt
 
+# JOURNAL_LARGE=1 : tout le journal de VoiceOver (processus vot, toutes catégories), et celui des processus de la voix
+# de synthèse. Essai du 11 décembre : VoiceOver écrit-il quelque part la phrase entière qu'il prononce, avec ses mots à
+# lui (« Niveau d'en-tête 2 ») ? Si oui, plus besoin de la coupure à 64 caractères. Beaucoup plus gros : pages d'essai.
 ecouter() {
-  xcrun simctl spawn "$UDID" log stream --level debug --style ndjson \
-    --predicate 'process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement")' \
+  if [ "${JOURNAL_LARGE:-0}" = "1" ]; then
+    FILTRE='process == "vot" OR process CONTAINS[c] "speech" OR process CONTAINS[c] "tts" OR subsystem CONTAINS[c] "speech" OR subsystem CONTAINS[c] "TextToSpeech"'
+  else
+    FILTRE='process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement")'
+  fi
+  xcrun simctl spawn "$UDID" log stream --level debug --style ndjson --predicate "$FILTRE" \
     >> sortie/journal_voiceover.ndjson 2>&1 &
   JOURNAL=$!
 }

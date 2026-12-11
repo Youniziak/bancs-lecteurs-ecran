@@ -192,3 +192,13 @@ Apple.
   comme lue, et l'essai est refait. Les essais passent de 4 à 6 par page. Le journal public dit seulement le compte
   (phrases, répétées, titres sans niveau), jamais les phrases. Essayé ici avec les outils factices : une lecture dans
   cet état est refaite, puis gardée au deuxième essai.
+  Résultat sur les pages d'essai (exécution 48814505271) : les trois lues dans l'état normal ; la piste du redémarrage
+  était déjà écartée (exécution 48808313317 : après un redémarrage avec le réglage éteint, les pages 2 et 3 restaient
+  dans l'état « répétitions », et le service VoiceOver n'était pas lancé juste après le redémarrage).
+
+- Version 1.5, essai : retrouver la phrase entière, avec les mots de VoiceOver. Les titres longs perdent leur niveau
+  (« Niveau d'en-tête 2 ») à la coupure à 64 caractères, et le journal « Will set element » ne donne que le texte de
+  l'élément. `JOURNAL_LARGE=1` garde tout le journal de VoiceOver (processus vot, toutes catégories) et celui des
+  processus de la voix de synthèse, pour chercher si la phrase entière y est écrite. Essayé sur les pages d'essai
+  seulement (le journal est bien plus gros), avec un titre témoin de niveau 2 de plus de 64 caractères ajouté à la page
+  des cookies.

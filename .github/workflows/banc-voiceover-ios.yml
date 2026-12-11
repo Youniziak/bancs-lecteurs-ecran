@@ -108,6 +108,8 @@ jobs:
           LOTS: ${{ strategy.job-total }}
           # Le journal public ne montre ce que dit VoiceOver que pour les pages d'essai du banc
           MONTRER: ${{ github.event_name == 'push' && '1' || '0' }}
+          # Sur les pages d'essai : tout le journal de VoiceOver et de la voix (essai du 11 décembre, lire_pages.sh)
+          JOURNAL_LARGE: ${{ github.event_name == 'push' && '1' || '0' }}
         run: |
           mkdir -p sortie
           ( for i in $(seq 1 3000); do date +%T; xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib'; sleep 5; done > sortie/processus_simulateur.txt 2>&1 ) &
