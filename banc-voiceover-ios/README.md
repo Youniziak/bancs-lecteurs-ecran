@@ -114,3 +114,12 @@ avec un texte et une capture par page.
   sections that appear when creating », coupé par le service, est complété par le journal de VoiceOver (« … creating
   new tabs. ») ; une ligne dont le journal ne donne que « (null) » est marquée « à vérifier ». La page est maintenant
   redemandée à Safari déjà ouvert avant de le relancer.
+  Exécution 48780870392 : départ réussi, puis Safari n'a pas pu se lancer du tout (« does not have a process ID », au
+  lancement même).
+
+État le 11 décembre 2026 au soir : la parade des phrases coupées marche (journal de VoiceOver, `completer.py`). La
+lecture, elle, n'est pas fiable : sur les cinq derniers essais, une fois les deux pages d'essai lues, une fois une
+seule, trois fois aucune (VoiceOver muet au service, ou Safari qui ne se lance pas ou reste sur sa page de
+démarrage). Pistes suivantes : une exécution du test par page, avec un iPhone simulé redémarré à chaque fois ; Xcode
+27.2 s'il arrive sur la machine de GitHub (le projet vofocus dit que les défauts sont corrigés en 27.2) ; un vrai
+iPhone relié à un Mac, l'usage prévu par Apple.
