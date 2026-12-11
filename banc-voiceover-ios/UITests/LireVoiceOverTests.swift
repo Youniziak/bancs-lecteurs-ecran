@@ -17,8 +17,11 @@
 //   projet vofocus signale le même défaut). Le banc garde donc VoiceOver allumé d'une page à l'autre ; après
 //   l'ouverture d'une page, il remonte en haut (élément précédent, jusqu'à ce que VoiceOver ne bouge plus).
 //
+// - L'outil rate encore souvent, au hasard. lire_pages.sh lance donc le test page par page, et le refait après un
+//   redémarrage de l'iPhone simulé tant que la page n'est pas lue : le test lui-même essaie moins longtemps.
+//
 // Variables (passées par xcodebuild, préfixe TEST_RUNNER_) : ADRESSES, des adresses séparées par « | » ; PAS, le
-// nombre de balayages au plus par page.
+// nombre de balayages au plus par page ; NUMERO, le numéro de la première page (1 par défaut).
 // Sortie : une pièce jointe de texte par page (et une capture d'écran), à extraire du résultat avec
 // xcrun xcresulttool export attachments ; et chaque ligne dans le journal, après « BANC-VO ».
 import XCTest
@@ -47,8 +50,8 @@ final class LireVoiceOverTests: XCTestCase {
     /// Appelle VoiceOver (un pas en avant, ou en arrière) jusqu'à ce qu'il réponde. Toutes les 6 erreurs, il est éteint
     /// puis rallumé, en dernier recours. Rend sa réponse, ou nil.
     @MainActor
-    private func appeler(_ vo: XCUIVoiceOverService, _ lignes: inout [String], enArriere: Bool = false)
-        -> XCUIVoiceOverService.Output? {
+    private func appeler(_ vo: XCUIVoiceOverService, _ lignes: inout [String], enArriere: Bool = false,
+                         essais: Int = 12) -> XCUIVoiceOverService.Output? {
         if !vo.isEnabled {
             do {
                 try vo.enable()
@@ -57,7 +60,7 @@ final class LireVoiceOverTests: XCTestCase {
             }
             sleep(3)
         }
-        for essai in 1...24 {
+        for essai in 1...max(essais, 1) {
             do {
                 return try enArriere ? vo.moveBackward() : vo.moveForward()
             } catch {
@@ -187,6 +190,7 @@ final class LireVoiceOverTests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         let adresses = (env["ADRESSES"] ?? "").split(separator: "|").map(String.init).filter { !$0.isEmpty }
         let pas = Int(env["PAS"] ?? "") ?? 60
+        let premier = Int(env["NUMERO"] ?? "") ?? 1
         XCTAssertFalse(adresses.isEmpty, "aucune adresse à lire (variable TEST_RUNNER_ADRESSES)")
         let vo = XCUIDevice.shared.voiceOverService
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
@@ -200,7 +204,7 @@ final class LireVoiceOverTests: XCTestCase {
 
         for (n, adresse) in adresses.enumerated() {
             guard let url = URL(string: adresse) else { continue }
-            let numero = String(format: "%02d", n + 1)
+            let numero = String(format: "%02d", premier + n)
             var lignes = ["=== voiceover-ios : \(adresse) : élément suivant (balayage vers la droite), \(pas) fois au plus ===",
                           "=== colonnes : numéro, heure (temps universel), ce que dit VoiceOver ==="]
             let affichee = ouvrirPage(url, safari, &lignes)

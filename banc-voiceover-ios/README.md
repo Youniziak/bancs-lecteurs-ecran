@@ -125,3 +125,9 @@ démarrage). Pistes suivantes : une exécution du test par page, avec un iPhone 
 VoiceOver éteint puis rallumé sont corrigés avec iOS 27.2 ; le banc a déjà iOS 27.2, mais avec Xcode 27.1 : la
 correction est peut-être du côté d'Xcode, ce n'est pas vérifié) ; un vrai iPhone relié à un Mac, l'usage prévu par
 Apple.
+
+- Version 1.1 : `lire_pages.sh` lance le test page par page (`xcodebuild test-without-building`, construit une seule
+  fois), et refait l'essai d'une page, iPhone simulé redémarré, tant qu'elle n'est pas lue (4 essais au plus). Une page
+  est « lue » quand elle s'est affichée, que VoiceOver a répondu, et qu'au moins trois lignes ont été lues (essayé sur
+  des journaux posés exprès et sur un vrai journal). Chaque essai garde ses pièces ; `retenus.txt` dit quel essai est
+  gardé pour chaque page.
