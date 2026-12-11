@@ -230,3 +230,8 @@ Apple.
   Essayé ici sur les relevés de l'essai 1.5 : les deux lectures de la page des cookies sont reconnues dans l'état
   « répétitions », y compris celle gardée à tort, et les deux autres pages restent normales. Sans journal, tous les
   relevés du 11 décembre gardent le verdict de la version 1.4 (65 fichiers comparés). L'envoi relance les pages d'essai.
+  Résultat (exécution 48834196212) : les trois pages d'essai lues. Toutes les phrases coupées sont retrouvées en entier
+  dans les demandes de parole, déjà au moment où le banc décide si la page est lue. La page des cookies, lue d'abord
+  dans l'état « répétitions », est reconnue comme telle et relue. À la relecture, le titre témoin long revient avec
+  son niveau : « Un titre de niveau deux, écrit exprès assez long pour dépasser la coupure à soixante-quatre
+  caractères Niveau d’en-tête 2 ». Le résultat chiffré fait 0,8 Mo, contre 10,5 Mo avec tout le journal.
