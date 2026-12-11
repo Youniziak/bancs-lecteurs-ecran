@@ -92,3 +92,12 @@ avec un texte et une capture par page.
   (`sortie/journal_systeme.txt`, chiffré), pour y chercher la phrase entière ; garder le texte que Safari donne de la
   page (`NN_arbre_safari`), pour compléter une phrase coupée en disant que c'est Safari, pas VoiceOver. Pour les
   ratés : quand VoiceOver ne répond pas, Safari est fermé et la page rouverte (deux essais par page).
+- Version 0.9 : résultat des parades (exécution 48769163993). Les deux pages d'essai sont lues en entier, premier titre
+  compris (« Page d'essai du banc Niveau d’en-tête 1 »), mais en 13 minutes : VoiceOver éteint et rallumé à chaque page
+  ne répond souvent plus. `currentSpeech()` coupe au même endroit. Le journal du système, lui, contient la phrase
+  entière : VoiceOver (processus `vot`) écrit le texte de chaque élément où il se place (« Will set element »). Le banc
+  garde maintenant seulement ce journal-là (`sortie/journal_voiceover.ndjson`), note l'heure de chaque ligne, et
+  `completer.py` ajoute le texte entier à côté de chaque phrase coupée, en disant qu'il vient du journal de VoiceOver.
+  Ce n'est pas la phrase prononcée en entier : les mots que VoiceOver ajoute (« Bouton »…) n'y sont pas. VoiceOver
+  reste allumé d'une page à l'autre ; après l'ouverture d'une page, le banc remonte en haut (élément précédent, jusqu'à
+  ce que VoiceOver ne bouge plus).

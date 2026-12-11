@@ -80,19 +80,19 @@ jobs:
         run: |
           mkdir -p sortie
           ( for i in $(seq 1 120); do date +%T; xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib'; sleep 5; done > sortie/processus_simulateur.txt 2>&1 ) &
-          # Le journal du système de l'iPhone simulé, pendant toute la lecture : on y cherche les phrases entières de
-          # VoiceOver (le service d'Apple les rend coupées à 64 caractères). Les données privées sont montrées si l'iOS
-          # simulé le permet.
-          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log config --mode "private_data:on" || true
-          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log config --status || true
-          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log stream --level debug --style compact > sortie/journal_systeme.txt 2>&1 &
+          # Le journal de VoiceOver (processus « vot ») pendant toute la lecture : il écrit le texte entier de chaque
+          # élément où il se place (« Will set element »), que le service d'Apple rend coupé à 64 caractères
+          # (exécution 48769163993). completer.py le recolle ensuite au relevé.
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log stream --level debug --style ndjson \
+            --predicate 'process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement")' \
+            > sortie/journal_voiceover.ndjson 2>&1 &
           JOURNAL=$!
           code=0
           xcodebuild test -project BancVO.xcodeproj -scheme BancVO \
             -destination "id=${{ steps.sim.outputs.udid }}" -resultBundlePath sortie/Test.xcresult \
             CODE_SIGN_IDENTITY=- > sortie/xcodebuild.log 2>&1 || code=$?
           kill $JOURNAL 2>/dev/null || true
-          echo "journal du système : $(wc -l < sortie/journal_systeme.txt) lignes ; « témoin » (fin de la phrase longue de la page d'essai) : $(grep -c 'témoin' sortie/journal_systeme.txt) lignes ; « <private> » : $(grep -c '<private>' sortie/journal_systeme.txt) lignes"
+          echo "journal de VoiceOver : $(wc -l < sortie/journal_voiceover.ndjson) lignes, dont $(grep -c 'Will set element' sortie/journal_voiceover.ndjson) éléments choisis par VoiceOver"
           if [ "$MONTRER" = "1" ]; then motif='BANC-VO|error:|Test Case|\*\* TEST|XCUIVoiceOver'; else motif='error:|Test Case|\*\* TEST'; fi
           grep -E "$motif" sortie/xcodebuild.log | head -400 || true
           echo "code de xcodebuild : $code"
@@ -105,6 +105,16 @@ jobs:
             xcrun xcresulttool export attachments --path sortie/Test.xcresult --output-path sortie/pieces || true
             ls sortie/pieces | head -20 || true
           fi
+      - name: Recoller le texte entier des phrases coupées (journal de VoiceOver)
+        if: always()
+        env:
+          MONTRER: ${{ github.event_name == 'push' && '1' || '0' }}
+        run: |
+          cd banc-voiceover-ios
+          [ -f sortie/pieces/manifest.json ] || { echo "pas de relevé"; exit 0; }
+          python3 -I completer.py sortie/pieces sortie/journal_voiceover.ndjson sortie/complet
+          # Le journal public ne montre les relevés complétés que pour les pages d'essai du banc
+          if [ "$MONTRER" = "1" ]; then cat sortie/complet/*.txt; fi
       - name: Chiffrer les résultats (le code est public, les relevés ne le sont pas)
         # Une clé tirée au hasard chiffre les résultats (AES-256) ; elle-même est chiffrée avec la clé publique du dépôt
         # (cle_publique_resultats.pem). Seule la clé privée, gardée hors du dépôt, rouvre le tout (dechiffrer.sh).
@@ -117,7 +127,7 @@ jobs:
           mkdir -p "$D"
           cd banc-voiceover-ios
           garder=""
-          for f in sortie/xcodebuild.log sortie/pieces sortie/processus_simulateur.txt sortie/journal_systeme.txt; do [ -e "$f" ] && garder="$garder $f"; done
+          for f in sortie/xcodebuild.log sortie/pieces sortie/processus_simulateur.txt sortie/journal_voiceover.ndjson sortie/complet; do [ -e "$f" ] && garder="$garder $f"; done
           [ -n "$garder" ] || { echo "rien à garder"; exit 0; }
           tar -czf "$RUNNER_TEMP/resultats.tgz" $garder
           "$OSSL" rand -out "$RUNNER_TEMP/cle" -hex 32
