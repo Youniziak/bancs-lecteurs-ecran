@@ -214,9 +214,14 @@ def arbre(w, nom, maxi=400):
 
 
 def cliquer(w, motifs, eviter=r'activat|buy|purchase|achet|restart|reboot|redémarr'):
-    """Appuie (par UI Automation) sur le premier bouton dont le nom vérifie un motif, dans l'ordre des motifs."""
+    """Appuie (par UI Automation) sur le premier bouton dont le nom vérifie un motif, dans l'ordre des motifs.
+    Jamais dans la fenêtre principale de JAWS (classe JFWUI2), ni sur les boutons de barre de titre : au deuxième
+    essai, le banc y avait pris « Close » pour un bouton de dialogue, puis « OK », et JAWS s'était fermé."""
+    if w.element_info.class_name == 'JFWUI2':
+        return None
     try:
-        boutons = [b for b in w.descendants(control_type='Button') if b.window_text().strip()]
+        boutons = [b for b in w.descendants(control_type='Button') if b.window_text().strip()
+                   and b.parent().element_info.control_type != 'TitleBar']
     except Exception:  # noqa: BLE001
         return None
     for motif in motifs:
@@ -277,6 +282,53 @@ def copier_reglages(etiquette):
                     shutil.copy2(p, cible)
                 except Exception:  # noqa: BLE001
                     pass
+
+
+def regler_jcf(chemin, reglages):
+    """Écrit des réglages dans un fichier de configuration de JAWS (.jcf, comme un .ini) : {section: {clé: valeur}}.
+    Les autres lignes du fichier restent telles quelles."""
+    lignes = chemin.read_text(encoding='utf-8', errors='replace').splitlines() if chemin.exists() else []
+    for section, cles in reglages.items():
+        debut = next((i for i, l in enumerate(lignes) if l.strip().lower() == f'[{section.lower()}]'), None)
+        if debut is None:
+            lignes += [f'[{section}]'] + [f'{k}={v}' for k, v in cles.items()]
+            continue
+        fin = next((i for i in range(debut + 1, len(lignes)) if lignes[i].strip().startswith('[')), len(lignes))
+        for k, v in cles.items():
+            i = next((j for j in range(debut + 1, fin) if lignes[j].split('=', 1)[0].strip().lower() == k.lower()), None)
+            if i is None:
+                lignes.insert(fin, f'{k}={v}')
+                fin += 1
+            else:
+                lignes[i] = f'{k}={v}'
+    chemin.parent.mkdir(parents=True, exist_ok=True)
+    chemin.write_text('\n'.join(lignes) + '\n', encoding='utf-8')
+
+
+def preparer_voix_jaws():
+    """Avant de démarrer JAWS : choisir le profil de voix « SAPI 5X 64 » (synthèse SAPI 5 en 64 bits), dans les réglages
+    de l'utilisateur. Le fichier commun Default.JCF dit : « Synthesizer=Synth1 », « Available synthesizers are listed in
+    JfW.INI », et « [Voice Profiles] ActiveVoiceProfileName=Eloquence » ; le profil « SAPI 5X 64.vpf » dit
+    « PrimarySynthesizer=SAPI 5X 64 ». Les fichiers JFW.INI sont gardés dans la sortie, pour la suite."""
+    synth = None
+    for f in glob.glob(r'C:\Program Files\Freedom Scientific\JAWS\*\**\JFW.INI', recursive=True) + \
+            glob.glob(r'C:\ProgramData\Freedom Scientific\JAWS\*\**\JFW.INI', recursive=True):
+        p = Path(f)
+        cible = SORTIE / 'jfw_ini' / p.drive.rstrip(':') / Path(*p.parts[1:])
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(p, cible)
+        for l in p.read_text(encoding='utf-8', errors='replace').splitlines():
+            m = re.match(r'\s*(Synth\d+)\s*=\s*(.*)$', l, re.I)
+            if m and re.search(r'sapi\s*5x?\s*64', m.group(2), re.I) and not synth:
+                synth = m.group(1)
+                note(f'JFW.INI ({p}) : {l.strip()}')
+    reglages = {'Voice Profiles': {'ActiveVoiceProfileName': 'SAPI 5X 64'}}
+    if synth:
+        reglages['options'] = {'Synthesizer': synth}
+    for jcf in glob.glob(os.path.expandvars(r'%APPDATA%\Freedom Scientific\JAWS\*\Settings\enu')) or \
+            [os.path.expandvars(r'%APPDATA%\Freedom Scientific\JAWS\2026\Settings\enu')]:
+        regler_jcf(Path(jcf) / 'DEFAULT.JCF', reglages)
+        note(f'réglages de JAWS écrits dans {jcf}\\DEFAULT.JCF : {reglages}')
 
 
 def api_jaws():
@@ -607,6 +659,7 @@ def main():
     parole = Parole(PAROLE)
     code = 0
     try:
+        preparer_voix_jaws()
         demarrer_jaws()
         if not passer_a_la_voix_du_banc(parole):
             note('LE BANC N\'ENTEND PAS JAWS : arrêt (voir les captures et les fichiers *_elements.txt)')

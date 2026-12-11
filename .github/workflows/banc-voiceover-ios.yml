@@ -50,6 +50,20 @@ jobs:
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          echo "runtime=$RUNTIME" >> "$GITHUB_OUTPUT"
+      - name: VoiceOver est-il dans l'iOS simulé ? (diagnostic, puis réglage d'accessibilité)
+        # Deuxième essai : enable() passe (enabled=YES), mais moveForward() répond « Failed to send moveForward
+        # command ». On cherche ici si l'iOS simulé contient VoiceOver, et on allume aussi le réglage VoiceOver de
+        # l'iPhone simulé (préférence com.apple.Accessibility), au cas où l'interface d'Apple en aurait besoin.
+        run: |
+          ROOT=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['identifier']=='${{ steps.sim.outputs.runtime }}']; print(r[0].get('runtimeRoot',''))")
+          echo "racine de l'iOS simulé : $ROOT"
+          echo "--- fichiers dont le nom contient VoiceOver :"
+          find "$ROOT/System/Library" "$ROOT/usr/libexec" -maxdepth 5 -iname '*voiceover*' 2>/dev/null | head -40
+          echo "--- services lancés (accessibilité, VoiceOver) avant :"
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib' | head -20 || true
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" defaults write com.apple.Accessibility VoiceOverTouchEnabled -bool true || true
+          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" defaults read com.apple.Accessibility VoiceOverTouchEnabled || true
       - name: Servir les pages d'essai (fautes posées exprès)
         run: |
           cd demo
@@ -65,6 +79,7 @@ jobs:
           MONTRER: ${{ github.event_name == 'push' && '1' || '0' }}
         run: |
           mkdir -p sortie
+          ( for i in $(seq 1 120); do date +%T; xcrun simctl spawn "${{ steps.sim.outputs.udid }}" launchctl list | grep -i -E 'voiceover|accessib'; sleep 5; done > sortie/processus_simulateur.txt 2>&1 ) &
           code=0
           xcodebuild test -project BancVO.xcodeproj -scheme BancVO \
             -destination "id=${{ steps.sim.outputs.udid }}" -resultBundlePath sortie/Test.xcresult \
@@ -93,7 +108,7 @@ jobs:
           mkdir -p "$D"
           cd banc-voiceover-ios
           garder=""
-          for f in sortie/xcodebuild.log sortie/pieces; do [ -e "$f" ] && garder="$garder $f"; done
+          for f in sortie/xcodebuild.log sortie/pieces sortie/processus_simulateur.txt; do [ -e "$f" ] && garder="$garder $f"; done
           [ -n "$garder" ] || { echo "rien à garder"; exit 0; }
           tar -czf "$RUNNER_TEMP/resultats.tgz" $garder
           "$OSSL" rand -out "$RUNNER_TEMP/cle" -hex 32
