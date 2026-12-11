@@ -101,3 +101,7 @@ avec un texte et une capture par page.
   Ce n'est pas la phrase prononcée en entier : les mots que VoiceOver ajoute (« Bouton »…) n'y sont pas. VoiceOver
   reste allumé d'une page à l'autre ; après l'ouverture d'une page, le banc remonte en haut (élément précédent, jusqu'à
   ce que VoiceOver ne bouge plus).
+- Version 1.0 : essai suivant raté au départ (exécution 48773513962) : VoiceOver tournait et se plaçait bien (son
+  journal le montre), mais aucun appel du service n'est passé, même en l'éteignant et le rallumant. Sur six essais
+  récents, le départ a raté deux fois. Le workflow refait donc le test après un redémarrage de l'iPhone simulé, trois
+  fois au plus, quand VoiceOver ne répond pas au départ (le projet vofocus dit que seul un redémarrage répare ce défaut).

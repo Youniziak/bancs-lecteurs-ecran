@@ -28,7 +28,7 @@ permissions:
 jobs:
   voiceover-ios:
     runs-on: xcode-27
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Machine, Xcode et simulateurs installés
@@ -83,14 +83,39 @@ jobs:
           # Le journal de VoiceOver (processus « vot ») pendant toute la lecture : il écrit le texte entier de chaque
           # élément où il se place (« Will set element »), que le service d'Apple rend coupé à 64 caractères
           # (exécution 48769163993). completer.py le recolle ensuite au relevé.
-          xcrun simctl spawn "${{ steps.sim.outputs.udid }}" log stream --level debug --style ndjson \
-            --predicate 'process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement")' \
-            > sortie/journal_voiceover.ndjson 2>&1 &
-          JOURNAL=$!
-          code=0
-          xcodebuild test -project BancVO.xcodeproj -scheme BancVO \
-            -destination "id=${{ steps.sim.outputs.udid }}" -resultBundlePath sortie/Test.xcresult \
-            CODE_SIGN_IDENTITY=- > sortie/xcodebuild.log 2>&1 || code=$?
+          UDID="${{ steps.sim.outputs.udid }}"
+          ecouter() {
+            xcrun simctl spawn "$UDID" log stream --level debug --style ndjson \
+              --predicate 'process == "vot" AND (category == "VOTElement" OR category == "VOTWebPageMovement")' \
+              >> sortie/journal_voiceover.ndjson 2>&1 &
+            JOURNAL=$!
+          }
+          ecouter
+          # Le service d'Apple ne répond parfois pas du tout à VoiceOver, même éteint et rallumé (exécutions
+          # 48763020916 et 48773513962), alors que VoiceOver tourne. Le projet vofocus signale que seul un redémarrage
+          # de l'iPhone simulé répare ce défaut. Le banc refait donc le test, trois fois au plus, après un redémarrage,
+          # quand VoiceOver ne répond pas au départ.
+          for essai in 1 2 3; do
+            code=0
+            xcodebuild test -project BancVO.xcodeproj -scheme BancVO \
+              -destination "id=$UDID" -resultBundlePath "sortie/Test_$essai.xcresult" \
+              CODE_SIGN_IDENTITY=- > "sortie/xcodebuild_$essai.log" 2>&1 || code=$?
+            if awk -F'\t' '$1 == "BANC-VO" && $2 == "00" && $3 == "=== VoiceOver ne répond pas ==="' "sortie/xcodebuild_$essai.log" | grep -q . && [ "$essai" -lt 3 ]; then
+              echo "essai $essai : VoiceOver ne répond pas au service ; l'iPhone simulé redémarre"
+              kill $JOURNAL 2>/dev/null || true
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl boot "$UDID"
+              xcrun simctl bootstatus "$UDID" -b > /dev/null
+              xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility VoiceOverTouchEnabled -bool true || true
+              ecouter
+              continue
+            fi
+            break
+          done
+          echo "test fait en $essai essai(s)"
+          rm -rf sortie/Test.xcresult
+          mv "sortie/Test_$essai.xcresult" sortie/Test.xcresult
+          cp "sortie/xcodebuild_$essai.log" sortie/xcodebuild.log
           kill $JOURNAL 2>/dev/null || true
           echo "journal de VoiceOver : $(wc -l < sortie/journal_voiceover.ndjson) lignes, dont $(grep -c 'Will set element' sortie/journal_voiceover.ndjson) éléments choisis par VoiceOver"
           if [ "$MONTRER" = "1" ]; then motif='BANC-VO|error:|Test Case|\*\* TEST|XCUIVoiceOver'; else motif='error:|Test Case|\*\* TEST'; fi
