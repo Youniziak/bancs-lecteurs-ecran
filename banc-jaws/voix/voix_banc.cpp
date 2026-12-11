@@ -12,6 +12,7 @@
 #include <mmsystem.h>
 #include <sapi.h>
 #include <sapiddk.h>
+#include <cwctype>
 #include <new>
 #include <string>
 
@@ -111,12 +112,15 @@ public:
         return S_FALSE;
     }
 
-    // ISpTTSEngine : le texte à dire arrive en morceaux ; les signets sont rendus, pour que la lecture continue
-    // (JAWS suit sa lecture de toute la page par des signets)
+    // ISpTTSEngine : le texte à dire arrive en morceaux. JAWS 2026 en donne souvent un par mot (vu le 11 décembre 2026 :
+    // « Avant », « le », « choix »…). Les morceaux d'un même appel sont recollés, une espace entre deux, et partent en un
+    // seul message : une phrase de JAWS reste une phrase. Les signets sont rendus, pour que la lecture continue (JAWS
+    // suit sa lecture de toute la page par des signets).
     STDMETHODIMP Speak(DWORD, REFGUID, const WAVEFORMATEX*, const SPVTEXTFRAG* morceaux, ISpTTSEngineSite* site) override {
         if (!site) {
             return E_INVALIDARG;
         }
+        std::wstring phrase;
         for (const SPVTEXTFRAG* m = morceaux; m; m = m->pNext) {
             if (site->GetActions() & SPVES_ABORT) {
                 break;
@@ -138,9 +142,15 @@ public:
             if (m->State.eAction != SPVA_Speak && m->State.eAction != SPVA_SpellOut && m->State.eAction != SPVA_Pronounce) {
                 continue;
             }
-            if (m->ulTextLen) {
-                envoie("speech", m->pTextStart, m->ulTextLen);
+            if (m->ulTextLen && m->pTextStart) {
+                if (!phrase.empty() && !iswspace(phrase.back()) && !iswspace(m->pTextStart[0])) {
+                    phrase += L' ';
+                }
+                phrase.append(m->pTextStart, m->ulTextLen);
             }
+        }
+        if (!phrase.empty()) {
+            envoie("speech", phrase.c_str(), (ULONG)phrase.size());
         }
         return S_OK;
     }

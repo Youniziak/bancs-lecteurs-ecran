@@ -117,6 +117,12 @@ class Parole:
         return [m['texte'] for m in recu if m['type'] == 'speech' and m['texte'].strip()]
 
 
+def phrase(dit):
+    """Ce que JAWS a dit après une touche, sur une ligne : chaque message de la voix (une phrase de JAWS) sans espaces en
+    trop, séparé du suivant par « | »."""
+    return ' | '.join(' '.join(d.split()) for d in dit if d.strip()) or '(rien de dit)'
+
+
 # --- Le clavier : de vraies touches de Windows ---------------------------------------------------------------------
 
 user32 = ctypes.WinDLL('user32', use_last_error=True)
@@ -404,7 +410,9 @@ def passer_a_la_voix_du_banc(parole):
                 note(f'SayString : {e}')
         dit = parole.attendre(calme=1.0, maxi=6)
         note(f'texte posé « {texte} » : entendu {dit!r}')
-        return any(texte.lower().rstrip('.') in d.lower() for d in dit)
+        # tout ce qui est arrivé, recollé : JAWS peut donner un mot par morceau (« Avant », « le », « choix »…)
+        joint = ' '.join(' '.join(dit).split()).lower()
+        return texte.lower().rstrip('.') in joint
 
     if entendu('Avant le choix de la voix.'):
         note('le banc entend déjà JAWS (la synthèse SAPI 5 était déjà choisie)')
@@ -579,20 +587,20 @@ class Banc:
         dit, cookies = self.ouvrir(page, cible)
         ecrit(d, 'jaws_chargement.txt', [f'=== jaws : {cible["adresse"]} : ce que JAWS dit au chargement de la page '
                                          f'(cookies : {cookies or "rien à refuser"}) ===']
-              + [f'{i}\t{t}' for i, t in enumerate(dit, 1)])
+              + [f'{i}\t{" ".join(t.split())}' for i, t in enumerate(dit, 1)])
         if CAPTURES:
             page.screenshot(path=str(d / 'jaws_page.png'))
         if 'parcours' in MODES and PAS:
             lignes = [f'=== jaws : {cible["adresse"]} : flèche bas (ligne suivante), {PAS} fois au plus ===']
             dit = self.touche('ctrl', 'home')
-            lignes.append(f'0\t{" | ".join(dit) or "(rien de dit)"}')
+            lignes.append(f'0\t{phrase(dit)}')
             avant, pareil = None, 0
             for i in range(1, PAS + 1):
                 if reste_jaws() < 30:
                     lignes.append('=== arrêt du banc : fin du temps de démonstration de JAWS ===')
                     break
                 dit = self.touche('down')
-                p = ' | '.join(dit) or '(rien de dit)'
+                p = phrase(dit)
                 lignes.append(f'{i}\t{p}')
                 compte['parcours'] = i
                 if FIN and FIN.search(p):
@@ -613,7 +621,7 @@ class Banc:
             avant, pareil = None, 0
             for i in range(1, TITRES + 1):
                 dit = self.touche('h')
-                p = ' | '.join(dit) or '(rien de dit)'
+                p = phrase(dit)
                 lignes.append(f'{i}\t{p}')
                 compte['titres'] = i
                 if re.search(r'no more headings|pas d.autre titre|aucun titre', p, re.I):
@@ -632,7 +640,7 @@ class Banc:
                     lignes.append('=== arrêt du banc : fin du temps de démonstration de JAWS ===')
                     break
                 dit = self.touche('tab')
-                p = ' | '.join(dit) or '(rien de dit)'
+                p = phrase(dit)
                 lignes.append(f'{i}\t{p}')
                 compte['tabulation'] = i
                 if FIN_TAB and FIN_TAB.search(p):

@@ -16,20 +16,28 @@ voix du banc est écrite à neuf, sans ATL, avec le même format de messages : c
 compilateur des machines de GitHub. Elle se construit en 64 et 32 bits (`voix/construire_voix.ps1`), puis s'inscrit
 dans Windows (`voix/installer_voix.ps1`).
 
-Sur la machine jetable de GitHub, la voix du banc devient la seule voix SAPI 5. Les autres sont retirées, après avoir
-été notées dans `sortie/voix_retirees.txt`. Ainsi, JAWS ne peut pas en prendre une autre.
+Sur la machine jetable de GitHub, la voix du banc devient la voix SAPI 5 par défaut. Le banc essaie aussi de retirer
+les autres voix (`sortie/voix_retirees.txt`), mais Windows a refusé de retirer les siennes (David et Zira). Ce n'est
+pas grave : seule la voix du banc écrit dans le canal du serveur. Un texte qui arrive au serveur a donc été dit par
+elle.
+
+JAWS 2026 donne souvent un mot par morceau de texte (« Avant », « le », « choix »…). La voix recolle les morceaux d'un
+même appel, avec une espace entre deux : chaque message du serveur est une phrase de JAWS.
 
 ## Ce que fait une exécution
 
 1. Construire la voix depuis son code (en 64 et 32 bits), puis l'inscrire dans Windows.
-2. Essayer la voix seule, sans JAWS : Windows dit un texte posé exprès, qui doit arriver au serveur
-   (`voix/essai_voix.py`). Si rien n'arrive, une carte son virtuelle est ajoutée (LABSN/sound-ci-helpers, qui installe
-   le pilote gratuit VB-CABLE), puis l'essai recommence.
+2. Ajouter une carte son virtuelle (LABSN/sound-ci-helpers, qui installe le pilote gratuit VB-CABLE). Sans carte son,
+   Windows refuse de faire parler une voix SAPI 5 (erreur 0x8004503A), même une voix muette.
+   Puis essayer la voix seule, sans JAWS : Windows dit un texte posé exprès, qui doit arriver au serveur
+   (`voix/essai_voix.py`).
 3. Télécharger JAWS 2026 hors ligne, depuis le site de son éditeur, et vérifier son empreinte (manifeste winget
    `FreedomScientific.JAWS.2026`).
 4. Installer JAWS sans fenêtre (`/Type Silent /DisableExternalServices`).
-5. `lire_jaws.py` démarre JAWS, ferme ses fenêtres de démarrage, choisit la synthèse SAPI 5. Puis il vérifie, avec un
-   texte posé exprès (dit par l'interface officielle de JAWS pour les programmes, FSAPI), que le banc entend JAWS.
+5. `lire_jaws.py` règle d'abord le profil de voix « SAPI 5X 64 » dans les réglages de JAWS (`DEFAULT.JCF`). Il
+   démarre JAWS par le shell de Windows, puis choisit « Continue to Run in 40 Minute Mode » dans la fenêtre
+   d'activation. Il ne touche jamais la fenêtre principale de JAWS. Puis il vérifie, avec un texte posé exprès (dit par
+   l'interface officielle de JAWS pour les programmes, FSAPI), que le banc entend JAWS.
 6. Pour chaque page : ce que JAWS dit au chargement, puis Flèche bas ligne par ligne, puis H (titre suivant), puis Tab.
    Ce sont de vraies touches de Windows (SendInput), comme celles d'un clavier.
 7. Tout est chiffré, puis gardé dans l'artefact de l'exécution (voir le README du dépôt).
@@ -55,6 +63,8 @@ de la voix, et un dossier par page (`jaws_chargement.txt`, `jaws_parcours.txt`, 
   cours de page ; le texte dit ne change pas.
 - Les touches sont envoyées par un programme. JAWS les traite comme un clavier, mais la frappe d'une personne n'est pas
   testée.
+- La voix du banc ne fait pas de son : pour JAWS, chaque phrase est dite tout de suite. Le rythme de la parole n'est pas
+  celui d'une vraie voix, par exemple pour la lecture continue de toute la page.
 
 ## Historique
 
@@ -62,3 +72,9 @@ de la voix, et un dossier par page (`jaws_chargement.txt`, `jaws_parcours.txt`, 
 - Version 0.2 : la voix du banc, écrite à neuf sans ATL ; elle se construit sur la machine de GitHub en 64 et 32 bits
   (Visual Studio 18, MSVC 14.52). L'inscription s'arrêtait sur une clé de voix (Remove-Item) : refaite avec reg.exe.
 - Version 0.3 : le banc passe dans ce dépôt public ; résultats chiffrés. JAWS n'a pas encore tourné.
+- Version 0.4 : JAWS s'installe et démarre (exécutions 48747296219, 48749082148, 48751015255). Trois corrections :
+  la carte son virtuelle avant l'essai de la voix ; JAWS démarré par le shell de Windows (il demande des droits
+  particuliers, « uiAccess ») ; le banc ne clique plus dans la fenêtre principale de JAWS (il l'avait fermée).
+  Le profil de voix « SAPI 5X 64 », réglé avant le démarrage, marche : le texte posé est arrivé, un mot par morceau.
+  Le banc cherchait la phrase entière dans un seul morceau, et s'est arrêté à tort. Corrigé : les morceaux sont
+  recollés, dans la voix et dans le banc.
