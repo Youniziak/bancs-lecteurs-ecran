@@ -34,6 +34,7 @@ def repetee(u):
 
 
 def titre_sans_niveau(u):
+    u = u.rstrip()  # « … Heading level » coupé juste après « level »
     if re.search(r'(?:Niveau d[’\']en-tête|Heading level) \d', u):
         return False
     if len(u) >= 63 and any(u.endswith(' ' + r[:k]) for r in ROLES for k in range(2, len(r) + 1)):
