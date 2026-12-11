@@ -70,11 +70,13 @@ if ! xcodebuild build-for-testing -project BancVO.xcodeproj -scheme BancVO -dest
 fi
 
 ecouter
+# Une liste en fichier devient une ligne d'adresses séparées par « | ». Le script tourne avec le bash de macOS (3.2) :
+# pas de mapfile (exécution 48797577239 : « mapfile: command not found »).
 if [ -f "$ADRESSES" ]; then
-  mapfile -t PAGES < <(grep -v -E '^\s*(#|$)' "$ADRESSES" | sed 's/[[:space:]]*$//')
-else
-  IFS='|' read -r -a PAGES <<< "$ADRESSES"
+  ADRESSES=$(sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' "$ADRESSES" | grep -v -e '^#' -e '^$' | paste -s -d '|' -)
 fi
+[ -n "$ADRESSES" ] || { echo "aucune page à lire"; exit 1; }
+IFS='|' read -r -a PAGES <<< "$ADRESSES"
 i=0
 n=0
 lues=0

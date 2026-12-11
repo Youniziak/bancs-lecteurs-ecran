@@ -163,3 +163,7 @@ Apple.
   par chaque machine, numéros, fin passée au test, et neuf sortes de lecture, bonnes ou ratées, toutes reconnues) ; la
   page d'essai des cookies dans Chromium (bandeau au bout de 3 secondes, refus gardé, page rouverte sans bandeau). Le
   test Swift ne se construit que sur la machine de GitHub : l'envoi lance les trois pages d'essai.
+  Premier lancement sur quatre machines (exécution 48797577239) : arrêté avant la première page, « mapfile: command
+  not found ». Le script tourne avec le bash de macOS, une version ancienne (3.2), et mes essais ici avaient un bash
+  récent. La liste devient maintenant une ligne d'adresses séparées par « | », lue comme les pages d'essai. Le test
+  Swift, lui, s'est construit sans erreur.
