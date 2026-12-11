@@ -121,5 +121,7 @@ avec un texte et une capture par page.
 lecture, elle, n'est pas fiable : sur les cinq derniers essais, une fois les deux pages d'essai lues, une fois une
 seule, trois fois aucune (VoiceOver muet au service, ou Safari qui ne se lance pas ou reste sur sa page de
 démarrage). Pistes suivantes : une exécution du test par page, avec un iPhone simulé redémarré à chaque fois ; Xcode
-27.2 s'il arrive sur la machine de GitHub (le projet vofocus dit que les défauts sont corrigés en 27.2) ; un vrai
-iPhone relié à un Mac, l'usage prévu par Apple.
+27.2 s'il arrive sur la machine de GitHub (le projet vofocus dit que la coupure à 64 caractères et le défaut de
+VoiceOver éteint puis rallumé sont corrigés avec iOS 27.2 ; le banc a déjà iOS 27.2, mais avec Xcode 27.1 : la
+correction est peut-être du côté d'Xcode, ce n'est pas vérifié) ; un vrai iPhone relié à un Mac, l'usage prévu par
+Apple.
