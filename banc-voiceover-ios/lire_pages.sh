@@ -39,11 +39,21 @@ arreter_ecoute() {
   kill "$JOURNAL" 2>/dev/null || true
 }
 
+# Le redémarrage refait les conditions du premier essai : l'iPhone simulé démarre avec VoiceOver éteint dans ses
+# réglages, puis le réglage est allumé, et c'est le test qui fait démarrer VoiceOver par l'outil d'Apple.
+# Pourquoi (11 décembre, exécutions 48797542545 et 48799400616) : un premier essai sans redémarrage n'a jamais montré
+# le défaut, mais 6 lectures sur 9 faites après un redémarrage l'ont montré : VoiceOver répète le texte de chaque
+# élément (« NOTRE SOCIÉTÉ NOTRE SOCIÉTÉ ») et perd le niveau des titres (« En-tête » seul, ou le premier nombre du
+# titre pris pour son niveau : « 7. Prenez des photos Niveau d’en-tête 7 »). Piste : avec le réglage allumé, VoiceOver
+# démarre de lui-même avec l'iPhone simulé, avant le test. Ce n'est pas vérifié.
 redemarrer() {
   arreter_ecoute
+  xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility VoiceOverTouchEnabled -bool false || true
   xcrun simctl shutdown "$UDID" || true
   xcrun simctl boot "$UDID"
   xcrun simctl bootstatus "$UDID" -b > /dev/null
+  echo "=== $(date -u +%T) après le redémarrage, avant le réglage : $(xcrun simctl spawn "$UDID" launchctl list | grep -i -c voiceover) service(s) VoiceOver" >> sortie/processus_redemarrage.txt
+  xcrun simctl spawn "$UDID" launchctl list | grep -i -E 'voiceover|vot' >> sortie/processus_redemarrage.txt || true
   xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility VoiceOverTouchEnabled -bool true || true
   ecouter
 }

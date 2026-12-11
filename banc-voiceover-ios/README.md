@@ -167,3 +167,19 @@ Apple.
   not found ». Le script tourne avec le bash de macOS, une version ancienne (3.2), et mes essais ici avaient un bash
   récent. La liste devient maintenant une ligne d'adresses séparées par « | », lue comme les pages d'essai. Le test
   Swift, lui, s'est construit sans erreur.
+  Résultat sur les pages d'essai (exécution 48797542545) : les trois pages lues, la deuxième au deuxième essai. Sur la
+  page du bandeau, un toucher du test sur « Non merci » n'a pas fermé le bandeau, deux touchers l'ont fermé : le toucher
+  du test passe très probablement par VoiceOver. Puis la page a été rouverte et lue depuis son titre, sans le bandeau.
+  Sur les 11 pages des blogs (exécutions 48799400616 et 48800573361), voir les résultats dans le dépôt privé.
+
+- Version 1.3 : un défaut est apparu avec la version 1.2. Après un redémarrage de l'iPhone simulé, VoiceOver répète
+  souvent le texte de chaque élément (« NOTRE SOCIÉTÉ NOTRE SOCIÉTÉ », « Contact Contact Lien interne fin, Principal,
+  navigation ») et perd le niveau des titres : il dit « En-tête » seul, ou prend le premier nombre du titre pour son
+  niveau (« 7. Prenez des photos Niveau d’en-tête 7 », alors que le Mac dit « heading level 3 »). Le journal de
+  VoiceOver montre un seul passage par élément : c'est la parole qui se répète. Compte du 11 décembre : jamais sur un
+  premier essai sans redémarrage ; 6 lectures sur 9 après un redémarrage.
+  Piste essayée : le réglage VoiceOver de l'iPhone simulé était allumé au moment du redémarrage, donc VoiceOver
+  démarrait de lui-même avec l'iPhone, avant le test. `lire_pages.sh` éteint maintenant ce réglage avant l'arrêt, et le
+  rallume après le démarrage, comme au premier essai ; il note aussi les services VoiceOver qui tournent juste après le
+  redémarrage (`processus_redemarrage.txt`). L'envoi relance les trois pages d'essai, dont deux lues après un
+  redémarrage : on saura si la piste est la bonne.

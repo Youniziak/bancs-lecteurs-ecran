@@ -159,7 +159,7 @@ jobs:
           mkdir -p "$D"
           cd banc-voiceover-ios
           garder=""
-          for f in sortie/xcodebuild_*.log sortie/construction.log sortie/retenus.txt sortie/pieces sortie/processus_simulateur.txt sortie/journal_voiceover.ndjson sortie/complet; do [ -e "$f" ] && garder="$garder $f"; done
+          for f in sortie/xcodebuild_*.log sortie/construction.log sortie/retenus.txt sortie/pieces sortie/processus_simulateur.txt sortie/processus_redemarrage.txt sortie/journal_voiceover.ndjson sortie/complet; do [ -e "$f" ] && garder="$garder $f"; done
           [ -n "$garder" ] || { echo "rien à garder"; exit 0; }
           tar -czf "$RUNNER_TEMP/resultats.tgz" $garder
           "$OSSL" rand -out "$RUNNER_TEMP/cle" -hex 32
