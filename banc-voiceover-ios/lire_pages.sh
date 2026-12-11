@@ -8,7 +8,7 @@
 #
 # Usage, dans banc-voiceover-ios/ : ./lire_pages.sh <identifiant de l'iPhone simulé> <adresses séparées par « | », ou
 # un fichier de liste, une adresse par ligne, « # » pour un commentaire> [pas]
-# Variables : ESSAIS (4 par défaut), essais au plus par page ; LOT et LOTS : la machine LOT (de 0 à LOTS-1) lit une page
+# Variables : ESSAIS (6 par défaut), essais au plus par page ; LOT et LOTS : la machine LOT (de 0 à LOTS-1) lit une page
 # sur LOTS, les pages se gardent leur numéro dans la liste ; FIN, l'expression du début du pied de page (arrêt de la
 # lecture) ; MONTRER=1 pour montrer dans le journal public ce que dit VoiceOver (pages d'essai du banc seulement).
 # Sortie, dans sortie/ : construction.log ; xcodebuild_NN_E.log et Test_NN_E.xcresult pour la page NN, essai E ;
@@ -19,7 +19,8 @@ set -u
 UDID="$1"
 ADRESSES="$2"
 PAS="${3:-60}"
-ESSAIS="${ESSAIS:-4}"
+ESSAIS="${ESSAIS:-6}"
+ICI="$(cd "$(dirname "$0")" && pwd)"
 MONTRER="${MONTRER:-0}"
 LOT="${LOT:-0}"
 LOTS="${LOTS:-1}"
@@ -69,6 +70,12 @@ lue() {
   if grep -q "=== VoiceOver ne répond pas ===" "$t"; then return 1; fi
   if grep -q "haut de la page pas trouvé" "$t"; then return 1; fi
   grep -q -E "VoiceOver passe à la barre de Safari|début du pied de page|balayages, le nombre prévu" "$t" || return 1
+  # VoiceOver dans l'état « répétitions » (11 décembre : il répète les textes et perd le niveau des titres, sur des
+  # premiers essais comme après un redémarrage) : la page n'est pas comptée comme lue (etat_voiceover.py).
+  if [ "$(python3 -I "$ICI/etat_voiceover.py" "$t" | head -1)" = "répétitions" ]; then
+    echo "page $1 : VoiceOver dans l'état « répétitions » ($(python3 -I "$ICI/etat_voiceover.py" "$t" | tail -1))"
+    return 1
+  fi
   [ "$(awk -F'\t' '$3 ~ /^[0-9]+$/' "$t" | wc -l)" -ge 3 ]
 }
 

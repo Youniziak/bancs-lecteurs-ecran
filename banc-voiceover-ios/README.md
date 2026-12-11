@@ -183,3 +183,12 @@ Apple.
   rallume après le démarrage, comme au premier essai ; il note aussi les services VoiceOver qui tournent juste après le
   redémarrage (`processus_redemarrage.txt`). L'envoi relance les trois pages d'essai, dont deux lues après un
   redémarrage : on saura si la piste est la bonne.
+  Résultat : la piste ne suffit pas. La relance de la machine 1 (exécution 48800573361) a lu l'accueil du webzine dans
+  cet état dès le premier essai, sans aucun redémarrage. Compte du 11 décembre, sur 16 lectures : 1 premier essai sur 5
+  dans cet état, et 6 lectures sur 11 faites après un redémarrage. La cause reste inconnue.
+
+- Version 1.4 : le banc reconnaît l'état « répétitions » (`etat_voiceover.py`, essayé sur les 16 lectures du
+  11 décembre : les 7 dans cet état et les 9 normales sont bien reconnues). Une page lue dans cet état ne compte pas
+  comme lue, et l'essai est refait. Les essais passent de 4 à 6 par page. Le journal public dit seulement le compte
+  (phrases, répétées, titres sans niveau), jamais les phrases. Essayé ici avec les outils factices : une lecture dans
+  cet état est refaite, puis gardée au deuxième essai.

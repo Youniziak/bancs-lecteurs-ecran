@@ -3,9 +3,11 @@ après des redémarrages de l'iPhone simulé (exécutions 48797542545 et 4879940
 
 Dans cet état, VoiceOver répète le texte de chaque élément (« NOTRE SOCIÉTÉ NOTRE SOCIÉTÉ ») et perd le niveau des
 titres (« En-tête » seul, ou le premier nombre du titre pris pour son niveau). Une page lue dans cet état ne compte pas
-comme lue : lire_pages.sh refait l'essai.
+comme lue : lire_pages.sh refait l'essai. La cause n'est pas connue : l'état arrive surtout après un redémarrage de
+l'iPhone simulé, mais aussi au premier essai (exécution 48800573361).
 
-Règle, réglée sur les 15 lectures du 11 décembre (6 dans cet état, 9 normales) : l'état est « répétitions » si au moins
+Règle, essayée sur les 16 lectures du 11 décembre (7 dans cet état, 9 normales, toutes bien reconnues) : l'état est
+« répétitions » si au moins
 5 phrases répètent leur texte, ou au moins 2 titres sont annoncés sans niveau, ou, sur une page courte (20 phrases au
 plus), au moins une phrase répétée et un titre sans niveau.
 
