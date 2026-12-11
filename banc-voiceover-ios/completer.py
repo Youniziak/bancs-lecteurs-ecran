@@ -95,7 +95,9 @@ def completer(lignes, choix, demandes=()):
             sortie.append(l)
             continue
         t, dit = heure_releve(m.group(2)), m.group(3)
-        if len(dit) >= COUPE and not dit.startswith('['):
+        # une phrase qui commence par un crochet peut être dite par VoiceOver (« [INFOGRAPHIC], article … ») ; seules les
+        # erreurs du banc (« [erreur du banc … ] ») ne sont pas des phrases
+        if len(dit) >= COUPE and not dit.startswith('[erreur du banc'):
             entiere = phrase_entiere(t, dit, demandes) if demandes else None
             candidats = [c for c in choix if c[0] <= t + MARGE and (avant is None or c[0] > avant - MARGE)]
             if entiere:

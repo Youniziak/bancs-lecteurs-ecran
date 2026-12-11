@@ -235,3 +235,11 @@ Apple.
   dans l'état « répétitions », est reconnue comme telle et relue. À la relecture, le titre témoin long revient avec
   son niveau : « Un titre de niveau deux, écrit exprès assez long pour dépasser la coupure à soixante-quatre
   caractères Niveau d’en-tête 2 ». Le résultat chiffré fait 0,8 Mo, contre 10,5 Mo avec tout le journal.
+  Sur les 11 pages des blogs (exécution 48839622894, quatre machines) : les 11 lues ; dans les lectures gardées, 846
+  phrases coupées sur 847 retrouvées en entier (après la correction ci-dessous) ; la dernière n'est ni dans les
+  demandes de parole, ni parmi les éléments du journal. Deux pages ont demandé six essais : l'état « répétitions » est
+  reconnu et l'essai refait.
+  Correction après cette exécution : `completer.py` sautait toute phrase commençant par un crochet, pour ne pas
+  compléter les erreurs du banc (« [erreur du banc … ] »). Or VoiceOver peut dire une telle phrase (« [INFOGRAPHIC],
+  article NEVER MISS THE LATEST NEWS ABOUT THE SMAR », coupée). Il ne saute plus que les erreurs du banc. Essayé ici :
+  cette phrase est complétée, une erreur du banc ne l'est pas ; l'ancienne version ne complétait pas la phrase.
