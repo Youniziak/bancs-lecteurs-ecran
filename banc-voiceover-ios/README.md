@@ -56,3 +56,9 @@ avec un texte et une capture par page.
   `simulateur.py` ne garde que les iOS ordinaires.
 - Version 0.2 : le banc passe dans ce dépôt public ; résultats chiffrés. VoiceOver d'iOS n'a pas encore été piloté :
   on ne sait pas encore s'il marche dans le simulateur.
+- Version 0.3 : VoiceOver parle dans l'iPhone simulé (iOS 27.2, exécution 48751015453). Sur la page d'essai, il a
+  dit « Safari Page d'essai du banc Niveau d’en-tête 1 ». VoiceOver est bien dans l'iOS simulé (`VoiceOverTouch.app`).
+  Mais iOS ouvre alors la fenêtre « VoiceOver Gestures », avec un bouton OK, qui garde VoiceOver : ensuite, le banc
+  n'entendait plus que « OK Button ». Le banc allume maintenant VoiceOver sur son application vide, et ferme cette
+  fenêtre avant de lire. La page d'essai a aussi une phrase longue : une phrase de VoiceOver s'arrêtait à 64
+  caractères (« … until you f »), à vérifier.
