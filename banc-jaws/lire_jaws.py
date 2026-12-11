@@ -611,6 +611,12 @@ class Banc:
         time.sleep(1.5)
         cookies = self.refuser_cookies(page)
         self.premier_plan_chrome()
+        if cookies:
+            # La fenêtre des cookies est fermée par un clic du banc. Si JAWS était dedans, sa vue de la page restait
+            # vide (« blank », « There are no headings on this page. » sur la page des podcasts, exécution
+            # 48757268757). Insertion+Échap : la commande de JAWS qui rafraîchit sa vue de l'écran.
+            time.sleep(1)
+            touches('insert', 'esc')
         dit = self.parole.attendre(calme=2.0, maxi=12)
         touches('ctrl')                      # Ctrl arrête la parole de JAWS (la lecture automatique de la page)
         self.parole.attendre(calme=0.6, maxi=2)
