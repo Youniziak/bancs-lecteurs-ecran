@@ -1,0 +1,13 @@
+# Échantillon de l'audit RGAA du site d'Okeenea dans Ara (12 décembre 2026, version 0.2 de l'échantillon) : les 4 pages
+# obligatoires qui existent, 4 services (feux sonores, Téléko, assistance, accompagnement), le cas concret de Paris, et
+# 1 page tirée au hasard (SNCF). Lues après les corrections d'Okeenea, pour les preuves de l'audit.
+https://www.okeenea.com/
+https://www.okeenea.com/contact
+https://www.okeenea.com/mentions-legales
+https://www.okeenea.com/accessibilite
+https://www.okeenea.com/nos-produits/feux-sonores
+https://www.okeenea.com/demandez-votre-teleko
+https://www.okeenea.com/assistance
+https://www.okeenea.com/nos-offres/accompagnement-expert-en-accessibilite-et-inclusion
+https://www.okeenea.com/cas-concret/paris
+https://www.okeenea.com/cas-concret/sncf
