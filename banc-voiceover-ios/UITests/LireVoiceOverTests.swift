@@ -311,8 +311,12 @@ final class LireVoiceOverTests: XCTestCase {
             // d'okeenea.com (3 lectures sur 3), et le lien caché de essai_evitement_gauche.html quand Safari avait dû
             // redemander la page (exécution 48959926576), alors qu'il est lu sinon. Un pas en avant, puis un pas en
             // arrière, font redire le premier élément ; si le haut était déjà un élément, rien ne change.
+            // Version 1.8.1 : dans l'état « répétitions », VoiceOver redit le même élément autrement (« Page d'essai du
+            // banc En-tête » au lieu de « … Niveau d’en-tête 1 », ou la phrase deux fois) : ce n'est pas un autre
+            // élément. Le haut n'est remplacé que si les deux phrases ne commencent pas pareil (10 premiers caractères).
+            let debut = { (t: String) -> String in String(t.prefix(10)).lowercased() }
             if let pasAvant = try? vo.moveForward(), let retour = try? vo.moveBackward(),
-               retour.utterance != pasAvant.utterance, retour.utterance != haut.utterance {
+               retour.utterance != pasAvant.utterance, debut(retour.utterance) != debut(haut.utterance) {
                 lignes.append("=== haut relu : « \(haut.utterance) » n'était pas le premier élément ; un pas en avant, puis un en arrière ===")
                 haut = retour
                 heureHaut = maintenant()

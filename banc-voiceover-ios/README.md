@@ -338,3 +338,10 @@ Apple.
   avant puis un pas en arrière font redire le premier élément ; une ligne « === haut relu … === » le signale dans la
   lecture. Si le haut était déjà un élément, rien ne change. Les 53 lectures gardées avant ce jour (Outils-) commencent
   toutes par un élément, sauf celle de la déclaration d'okeenea.com.
+  Version 1.8.1 : dans l'état « répétitions », VoiceOver redit le même premier élément autrement (« Page d'essai du
+  banc En-tête » au lieu de « Page d'essai du banc Niveau d’en-tête 1 », ou la phrase deux fois). La version 1.8 le
+  prenait pour un autre élément : la ligne « haut relu » apparaissait à tort (essai habituel, exécution 48963131795,
+  arrêtée au bout de 90 minutes par la limite de GitHub, après 3 pages sur 4 : 11 essais, dont 5 pour la page des
+  fautes, à cause de l'état « répétitions » ; les 3 lectures gardées sont normales, sans « haut relu »). Le haut n'est
+  plus remplacé que si les deux phrases ne commencent pas pareil (10 premiers caractères). Règle essayée ici sur les 7
+  cas vus ce jour : 7 sur 7 ; la règle de la 1.8 : 4 sur 7.
