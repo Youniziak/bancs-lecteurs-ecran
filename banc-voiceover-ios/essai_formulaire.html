@@ -14,13 +14,17 @@
   allumée (éteinte dans le code public), et que aria-invalid="false" empêche cette déduction.
   Ce que le code de WebKit laisse attendre, à vérifier :
   A non valide ; B valide ; C valide ; D valide ; E non valide ; F non valide (valeur fausse) ; G non valide.
+  A à G : vérifiés sur un vrai iPhone 16 en iOS 27.2, chez BrowserStack (exécution 48938432479).
+  H (ajouté le 12 décembre) : la valeur fausse de F, avec aria-invalid="false". D'après le même code, aria-invalid="false"
+  coupe toute la déduction : H serait annoncé valide, alors que sa valeur est fausse. À vérifier.
   Version 2 : le nom de chaque champ n'est plus qu'une lettre, et une phrase avant le champ dit ce qu'il porte. Sur un
   vrai iPhone, l'outil d'Apple coupe chaque phrase de VoiceOver à 64 caractères, sans journal pour la compléter : avec
   les noms longs de la version 1, la fin des phrases de C, F et G était coupée (exécution 48937151129).
+  Version 3 : le champ H.
 -->
 <main>
 <h1>Champs obligatoires</h1>
-<p>Sept champs, de A à G. Avant chaque champ, une phrase dit ce qu'il porte.</p>
+<p>Huit champs, de A à H. Avant chaque champ, une phrase dit ce qu'il porte.</p>
 <form action="#" onsubmit="return false">
 <p>A : adresse, required.</p>
 <p><label for="a">A</label> <input id="a" type="email" required></p>
@@ -36,6 +40,8 @@
 <p><label for="f">F</label> <input id="f" type="email" value="pas-une-adresse"></p>
 <p>G : case à cocher, required.</p>
 <p><input id="g" type="checkbox" required> <label for="g">G</label></p>
+<p>H : adresse, valeur fausse, aria-invalid false.</p>
+<p><label for="h">H</label> <input id="h" type="email" value="pas-une-adresse" aria-invalid="false"></p>
 <p><button type="submit">Envoyer</button></p>
 </form>
 <p>Fin de la page d'essai.</p>

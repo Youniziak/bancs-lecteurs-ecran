@@ -94,7 +94,8 @@ Dernière ligne attendue : « essai de browserstack.py : 10 sur 10 ».
 Ce que le premier essai a montré (exécution 48937151129, un iPhone 16 en iOS 27.2) :
 
 - BrowserStack accepte l'application et le test sans signature, et les signe.
-- Safari et VoiceOver marchent sur leur iPhone. Un balayage prend une demi-seconde : trois pages en 3 minutes.
+- Safari et VoiceOver marchent sur leur iPhone. Un balayage prend une demi-seconde, comme dans le simulateur (0,51 et
+  0,52 seconde sur la page de la newsletter) : trois pages en 3 minutes, sans iPhone simulé à démarrer.
 - Le journal de VoiceOver (ses demandes de parole) ne sort pas de leurs iPhone : le journal rapatrié ne garde que notre
   application et quelques services. Une phrase coupée à 64 caractères reste donc coupée. Le projet vofocus signale
   aussi cette coupure sur un vrai iPhone, en iOS 27.2.1 et 27.3.
@@ -312,3 +313,11 @@ Apple.
   sur 30, 3 titres sans niveau) : cet état n'est pas propre au simulateur.
   Page des champs obligatoires, version 2 : le nom de chaque champ n'est plus qu'une lettre, et une phrase avant le
   champ dit ce qu'il porte, pour que la phrase de VoiceOver tienne en 64 caractères.
+  Résultat de la version 2 (exécution 48938432479, 90 secondes chez BrowserStack) : les sept champs donnent ce que le
+  code de WebKit laissait attendre. « A Champ de texte Requis Données non valides Double tap to edit. », « B Champ de
+  texte Requis Double tap to edit. », « C Champ de texte Requis Double tap to edit. », « D Champ de texte Double tap to
+  edit. », « E Champ de texte Requis Données non valides Double tap to edit. », « F pas-une-adresse Champ de texte
+  Données non valides Double tap », « G Case à cocher unchecked Requis Données non valides Double tap » (ces deux
+  dernières coupées à 64 caractères, après l'annonce).
+  Page des champs obligatoires, version 3 : le champ H, la valeur fausse de F avec aria-invalid="false". D'après le code
+  de WebKit, aria-invalid="false" coupe aussi l'annonce d'une vraie erreur. À vérifier dans le simulateur.
