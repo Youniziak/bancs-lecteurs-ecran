@@ -1,7 +1,9 @@
 # Démarrer avec les bancs de lecteurs d'écran
 
-Version 0.1 du 12 décembre 2026. État : la commande unique a lancé les cinq lecteurs sur les pages d'essai (exécution
-49003027976) ; les réponses attendues de l'étape 3 sont en cours de vérification sur cette exécution.
+Version 0.2 du 12 décembre 2026. État : vérifié sur les pages d'essai. Exécution 49003027976 : JAWS, NVDA, VoiceOver
+sur Mac et TalkBack lisent les trois pages, l'iPhone simulé deux sur trois. Exécution 49012189337, après les
+corrections (TalkBack et l'iPhone) : l'iPhone lit les trois pages. Les cinq lecteurs entendent toutes les fautes posées
+de `demo/fautes.html`. Pas encore essayé par quelqu'un d'autre sur une copie neuve du dépôt.
 
 Ce guide sert à faire lire vos propres pages par les cinq lecteurs d'écran des bancs, puis à mettre leurs mots côte à
 côte. Il faut une copie du dépôt, votre propre clé de chiffrement, une liste de pages, puis une seule commande.
@@ -62,8 +64,9 @@ Ou, sur GitHub : onglet « Actions », « tous-les-lecteurs », « Run workflow 
 
 Réponse attendue : pas de message d'erreur. L'exécution apparaît dans l'onglet « Actions », avec un travail par lecteur :
 `jaws`, `nvda`, `voiceover-mac`, `talkback` et `voiceover-ios`. Deux travaux sont sautés (« nvda / voiceover » et
-« voiceover-mac / nvda ») : c'est normal, NVDA et VoiceOver sur Mac partagent un banc. Comptez environ une heure : le
-plus long est l'iPhone simulé.
+« voiceover-mac / nvda ») : c'est normal, NVDA et VoiceOver sur Mac partagent un banc. Durées mesurées le 12 décembre
+2026 : JAWS, NVDA et VoiceOver sur Mac 5 à 6 minutes chacun, TalkBack 12 minutes, l'iPhone simulé 44 à 71 minutes. Les
+travaux tournent en même temps : comptez une heure environ, parfois un peu plus.
 
 L'iPhone simulé rate souvent un essai : parfois VoiceOver répète les textes et oublie le niveau des titres, parfois le
 Mac de GitHub n'arrive plus à ouvrir ou à fermer Safari. Le banc refait alors la page, jusqu'à 6 fois, en redémarrant
@@ -178,3 +181,11 @@ Pour vérifier `cote_a_cote.py` lui-même : `python3 -m unittest discover -s tes
 ## Licence
 
 Le code est sous EUPL 1.2 (`LICENSE`), les textes sous CC BY-SA 4.0 (`LICENCE-TEXTES.txt`) : voir `README.md`.
+
+## Historique
+
+- Version 0.1, 12 décembre 2026 : première version.
+- Version 0.2, 12 décembre 2026 : réponses attendues vérifiées sur les exécutions 49003027976 et 49012189337 ; durées
+  mesurées ; l'iPhone simulé qui rate une page, et comment le relancer seul ; les lignes « Pas lue par » et « Pas dans
+  les résultats de » du rapport ; TalkBack qui s'arrête au bout de la page ; les liens vides que les lecteurs nomment
+  d'après leur adresse.
