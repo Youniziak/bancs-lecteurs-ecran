@@ -12,20 +12,30 @@
   938762bf0a95, AccessibilityObject::invalidStatusIncludingInferred) dit qu'un champ obligatoire encore vide, sans
   aria-invalid, est déclaré « non valide » dès l'affichage, sauf si l'option interne « Form Error Detection » est
   allumée (éteinte dans le code public), et que aria-invalid="false" empêche cette déduction.
-  Chaque champ dit dans son nom ce qu'il porte. Ce que le code de WebKit laisse attendre, à vérifier :
+  Ce que le code de WebKit laisse attendre, à vérifier :
   A non valide ; B valide ; C valide ; D valide ; E non valide ; F non valide (valeur fausse) ; G non valide.
+  Version 2 : le nom de chaque champ n'est plus qu'une lettre, et une phrase avant le champ dit ce qu'il porte. Sur un
+  vrai iPhone, l'outil d'Apple coupe chaque phrase de VoiceOver à 64 caractères, sans journal pour la compléter : avec
+  les noms longs de la version 1, la fin des phrases de C, F et G était coupée (exécution 48937151129).
 -->
 <main>
 <h1>Champs obligatoires</h1>
-<p>Sept champs, de A à G. Chaque nom dit ce que porte le champ.</p>
+<p>Sept champs, de A à G. Avant chaque champ, une phrase dit ce qu'il porte.</p>
 <form action="#" onsubmit="return false">
-<p><label for="a">A, adresse, required</label> <input id="a" type="email" required></p>
-<p><label for="b">B, adresse, aria-required</label> <input id="b" type="email" aria-required="true"></p>
-<p><label for="c">C, adresse, required et aria-invalid false</label> <input id="c" type="email" required aria-invalid="false"></p>
-<p><label for="d">D, adresse, facultative</label> <input id="d" type="email"></p>
-<p><label for="e">E, texte, comme le site</label> <input id="e" type="text" name="EMAIL" data-required="true" required></p>
-<p><label for="f">F, adresse, valeur fausse</label> <input id="f" type="email" value="pas-une-adresse"></p>
-<p><input id="g" type="checkbox" required> <label for="g">G, case à cocher, required</label></p>
+<p>A : adresse, required.</p>
+<p><label for="a">A</label> <input id="a" type="email" required></p>
+<p>B : adresse, aria-required.</p>
+<p><label for="b">B</label> <input id="b" type="email" aria-required="true"></p>
+<p>C : adresse, required et aria-invalid false.</p>
+<p><label for="c">C</label> <input id="c" type="email" required aria-invalid="false"></p>
+<p>D : adresse, facultative.</p>
+<p><label for="d">D</label> <input id="d" type="email"></p>
+<p>E : texte, required, comme le champ du site.</p>
+<p><label for="e">E</label> <input id="e" type="text" name="EMAIL" data-required="true" required></p>
+<p>F : adresse, valeur fausse.</p>
+<p><label for="f">F</label> <input id="f" type="email" value="pas-une-adresse"></p>
+<p>G : case à cocher, required.</p>
+<p><input id="g" type="checkbox" required> <label for="g">G</label></p>
 <p><button type="submit">Envoyer</button></p>
 </form>
 <p>Fin de la page d'essai.</p>

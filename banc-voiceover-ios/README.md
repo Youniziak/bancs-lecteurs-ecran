@@ -91,14 +91,15 @@ python3 -I essai_browserstack.py
 
 Dernière ligne attendue : « essai de browserstack.py : 10 sur 10 ».
 
-Ce qui n'est pas sûr (une piste n'est pas un résultat) :
+Ce que le premier essai a montré (exécution 48937151129, un iPhone 16 en iOS 27.2) :
 
-- BrowserStack peut refuser une application qui n'est pas signée.
-- Safari, ou VoiceOver, peuvent être bloqués sur leurs iPhone.
-- Le journal de VoiceOver (ses demandes de parole) ne sort pas de leurs iPhone : leurs journaux ne gardent que ceux de
-  l'application. Une phrase coupée à 64 caractères reste donc coupée. Le projet vofocus signale cette coupure sur un
-  vrai iPhone, en iOS 27.2.1 et 27.3.
-- L'iPhone peut rester en anglais malgré la langue demandée.
+- BrowserStack accepte l'application et le test sans signature, et les signe.
+- Safari et VoiceOver marchent sur leur iPhone. Un balayage prend une demi-seconde : trois pages en 3 minutes.
+- Le journal de VoiceOver (ses demandes de parole) ne sort pas de leurs iPhone : le journal rapatrié ne garde que notre
+  application et quelques services. Une phrase coupée à 64 caractères reste donc coupée. Le projet vofocus signale
+  aussi cette coupure sur un vrai iPhone, en iOS 27.2.1 et 27.3.
+- Les mots de VoiceOver sur la page sont en français ; ses consignes et les boutons de Safari restent en anglais.
+- Toutes les pages sont lues dans une seule session : une page lue dans l'état « répétitions » n'est pas encore relue.
 
 ## Limites
 
@@ -300,3 +301,14 @@ Apple.
   en clair et le champ du fichier mal nommé (7 sur 9, avec la première version de l'essai) ; les identifiants renvoyés
   au serveur d'une redirection, ce que ferait la bibliothèque standard de Python seule (8 sur 10). Le chiffrement du
   nouveau workflow, joué ici, se déchiffre avec `dechiffrer.sh`. Pas encore essayé chez BrowserStack.
+  Résultat (exécution 48937151129, un iPhone 16 en iOS 27.2, 179 secondes chez BrowserStack) : la page des fautes posées
+  donne les mêmes phrases que le simulateur le 11 décembre (exécution 48788646837) : « Page d'essai du banc Niveau
+  d’en-tête 1 », « Bouton », « Lien interne », « home Lien interne », « Un titre de niveau 3 après le niveau 1 Niveau
+  d’en-tête 3 », « Envoyer le message Bouton » ; la phrase longue est coupée à 64 caractères. Page des champs
+  obligatoires : « A, adresse, required Champ de texte Requis Données non valides D » et « E, texte, comme le site Champ
+  de texte Requis Données non valide » ; ni B (aria-required seul) ni D (facultatif) n'ont « Données non valides ». La
+  piste de WebKit se vérifie donc sur un vrai iPhone pour A et E. Pour C, F et G, la fin de la phrase est coupée. La
+  page de la newsletter du webzine est lue jusqu'au pied de page, mais dans l'état « répétitions » (14 phrases répétées
+  sur 30, 3 titres sans niveau) : cet état n'est pas propre au simulateur.
+  Page des champs obligatoires, version 2 : le nom de chaque champ n'est plus qu'une lettre, et une phrase avant le
+  champ dit ce qu'il porte, pour que la phrase de VoiceOver tienne en 64 caractères.
