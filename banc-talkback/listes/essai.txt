@@ -1,0 +1,5 @@
+# Liste d'essai du banc TalkBack : la page aux fautes posées exprès, puis deux pages faites comme celles d'un vrai site
+# (tout dans main, pied de page qui commence par « NOTRE SOCIÉTÉ » ou « OUR COMPANY »), servies par le banc lui-même.
+http://10.0.2.2:8000/fautes.html
+http://10.0.2.2:8000/site_1.html
+http://10.0.2.2:8000/site_2.html

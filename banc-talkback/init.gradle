@@ -1,0 +1,13 @@
+// Banc TalkBack : réglages ajoutés à la compilation de TalkBack, sans toucher à son code.
+// 1. Kotlin vise Java 17, comme le Java de TalkBack.
+allprojects {
+  tasks.matching { it.class.name.contains('KotlinCompile') && !it.class.name.contains('Native') }.configureEach { t ->
+    t.kotlinOptions.jvmTarget = '17'
+  }
+}
+// 2. Une version non « débogable », pour qu'Android puisse la précompiler.
+allprojects {
+  pluginManager.withPlugin('com.android.application') {
+    android.buildTypes.getByName('debug').debuggable = false
+  }
+}

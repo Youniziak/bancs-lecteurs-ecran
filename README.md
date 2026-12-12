@@ -8,11 +8,15 @@ ce que les lecteurs d'écran disent. On ne devine pas ce qu'un lecteur d'écran 
   sur un vrai iPhone, chez BrowserStack.
 - `banc-nvda-voiceover-mac/` : NVDA avec Chrome, sur Windows, et VoiceOver de macOS avec WebKit (le moteur de Safari),
   pilotés par Guidepup (licence MIT). Rassemblé ici le 12 décembre 2026.
+- `banc-talkback/` : TalkBack d'Android 14, avec Chrome, dans un émulateur. Rassemblé ici le 12 décembre 2026.
 
 ## Les règles
 
 - On ne modifie pas les lecteurs d'écran. On passe par ce qu'ils offrent eux-mêmes : les voix de Windows pour JAWS,
   l'interface de test d'Apple pour VoiceOver.
+  Une exception : TalkBack, logiciel libre (licence Apache 2.0), est compilé avec une petite retouche qui recopie ce
+  qu'il dit et reçoit les gestes du banc (`banc-talkback/README.md`). Ce TalkBack retouché ne doit jamais aller sur un
+  vrai téléphone.
 - On respecte leurs licences et leurs limites. JAWS tourne en mode de démonstration : 40 minutes par machine, sans
   jamais contourner cette limite. Le vrai iPhone de BrowserStack passe par leur plan gratuit (100 minutes) : ce banc
   ne se lance qu'à la main.
@@ -45,6 +49,7 @@ gh workflow run banc-jaws.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=lis
 gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f adresses='https://…|https://…'
 gh workflow run banc-voiceover-ios-browserstack.yml --repo Youniziak/bancs-lecteurs-ecran
 gh workflow run banc-nvda-voiceover-mac.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
+gh workflow run banc-talkback.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
 ```
 
 Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.

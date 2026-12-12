@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page d'essai du banc, comme un site : page 1</title>
+</head>
+<body>
+<!-- Faite comme les pages du site d'Okeenea : tout est dans main (en-tête, contenu, pied de page),
+     et le pied de page commence par le texte « NOTRE SOCIÉTÉ ». Le banc doit s'arrêter là (FIN, FIN_TAB),
+     sans lire le lien sans nom qui suit dans le pied de page. Fautes posées exprès dans le contenu. -->
+<main>
+  <header><nav aria-label="Principal"><a href="#c">Notre offre</a> <a href="#c">Contact</a></nav></header>
+  <h1 id="c">Page d'essai numéro un</h1>
+  <p>Un premier paragraphe du contenu.</p>
+  <!-- faute 1 : un lien vide, oublié, vers un modèle de site -->
+  <p><a href="https://example.com/modele"></a></p>
+  <!-- faute 2 : une image sans attribut alt -->
+  <img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=" width="60" height="40">
+  <!-- faute 3 : un cadre sans titre -->
+  <iframe srcdoc="<p>Contenu du cadre</p>" width="200" height="60"></iframe>
+  <!-- témoin : un lien bien nommé -->
+  <p><a href="#c">Découvrir notre accompagnement</a></p>
+  <footer>
+    <div>NOTRE SOCIÉTÉ</div>
+    <a href="#c">Histoire et Engagements</a>
+    <!-- après l'arrêt : ne doit pas être lu -->
+    <a href="#c"><svg width="16" height="16"><circle cx="8" cy="8" r="6"/></svg></a>
+  </footer>
+</main>
+</body>
+</html>

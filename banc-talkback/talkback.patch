@@ -1,0 +1,57 @@
+diff --git a/shared.gradle b/shared.gradle
+index c783e53..4b4feea 100644
+--- a/shared.gradle
++++ b/shared.gradle
+@@ -17,7 +17,7 @@ android {
+         multiDexEnabled true
+         minSdkVersion 26
+         ndk {
+-            abiFilters "armeabi-v7a", "arm64-v8a"
++            abiFilters "armeabi-v7a", "arm64-v8a", "x86_64"
+         }
+         // We generate a build config field holding the application ID so that
+         // Java code can reference it.
+diff --git a/talkback/src/main/java/com/google/android/accessibility/talkback/TalkBackService.java b/talkback/src/main/java/com/google/android/accessibility/talkback/TalkBackService.java
+index 20b2689..8f4af8f 100644
+--- a/talkback/src/main/java/com/google/android/accessibility/talkback/TalkBackService.java
++++ b/talkback/src/main/java/com/google/android/accessibility/talkback/TalkBackService.java
+@@ -1653,6 +1653,24 @@ public class TalkBackService extends AccessibilityServiceCompat
+     intent.setPackage(getPackageName());
+     sendBroadcast(intent);
+ 
++    // Banc d'essai uniquement (jamais sur un vrai téléphone) : jouer un geste de TalkBack sans écran tactile.
++    // adb shell am broadcast -a fr.exylia.banc.GESTE --ei id 4
++    // (4 = glisser à droite, 3 = à gauche, 1 = vers le haut, 2 = vers le bas, 17 = toucher deux fois)
++    // Le geste suit exactement le même chemin qu'un vrai geste reconnu sur l'écran.
++    android.content.BroadcastReceiver bancGestes =
++        new android.content.BroadcastReceiver() {
++          @Override
++          public void onReceive(android.content.Context c, Intent i) {
++            int id = i.getIntExtra("id", 0);
++            android.util.Log.i("TBSPEAK", "=== geste " + id + " ===");
++            handleOnGestureById(android.view.Display.DEFAULT_DISPLAY, id);
++          }
++        };
++    registerReceiver(
++        bancGestes,
++        new android.content.IntentFilter("fr.exylia.banc.GESTE"),
++        android.content.Context.RECEIVER_EXPORTED);
++
+     primesController.stopTimer(TimerAction.START_UP);
+   }
+ 
+diff --git a/utils/src/main/java/com/google/android/accessibility/utils/output/SpeechControllerImpl.java b/utils/src/main/java/com/google/android/accessibility/utils/output/SpeechControllerImpl.java
+index 19d930a..e042b15 100644
+--- a/utils/src/main/java/com/google/android/accessibility/utils/output/SpeechControllerImpl.java
++++ b/utils/src/main/java/com/google/android/accessibility/utils/output/SpeechControllerImpl.java
+@@ -1388,6 +1388,10 @@ public class SpeechControllerImpl implements SpeechController {
+     }
+ 
+     Performance.getInstance().onFeedbackComposed(item.getEventId(), item.getFirstSpokenText());
++    // Banc d'essai : tout ce que TalkBack veut dire, même si la synthèse vocale n'est pas prête
++    if (!item.hasFlag(FeedbackItem.FLAG_NO_SPEECH)) {
++      android.util.Log.i("TBSPEAK", String.valueOf(item.getAggregateText()));
++    }
+     feedbackQueue.add(item);
+     if (speechListener != null) {
+       speechListener.onUtteranceQueued(item);

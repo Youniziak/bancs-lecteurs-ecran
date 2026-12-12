@@ -1,0 +1,141 @@
+# Banc TalkBack : compiler TalkBack (logiciel libre, licence Apache 2.0) avec une petite retouche qui écrit tout ce qu'il
+# dit dans le journal d'Android et reçoit les gestes du banc (talkback.patch), lancer Android 14 avec l'accélération
+# matérielle des machines de GitHub, ouvrir une page dans Chrome, et garder tout ce que TalkBack annonce.
+# Ce TalkBack retouché ne doit jamais aller sur un vrai téléphone : n'importe quelle application pourrait le piloter.
+# C'est pourquoi chaque machine le compile elle-même, et il n'est jamais rangé dans un artefact public.
+# Se lance à chaque envoi sur main qui touche le banc (il lit alors sa page d'essai aux fautes posées exprès), ou à la
+# main (onglet Actions, ou l'API de GitHub). Les résultats sont chiffrés avec la clé publique du dépôt.
+name: banc-talkback
+
+on:
+  push:
+    branches: [main]
+    paths: ['banc-talkback/**', '.github/workflows/banc-talkback.yml']
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Page à lire (vide : la page d'essai du banc, avec des fautes posées exprès)"
+        required: false
+        default: ""
+      gestes:
+        description: "Nombre d'éléments à parcourir"
+        required: false
+        default: "40"
+      attente_fin:
+        description: "Secondes d'écoute à la fin (0 : aucune)"
+        required: false
+        default: "0"
+      liste:
+        description: "Plusieurs pages : un fichier de banc-talkback/ avec une adresse par ligne (par exemple listes/essai.txt)"
+        required: false
+        default: ""
+      lots:
+        description: "Machines (émulateurs) qui se partagent la liste, en JSON (par exemple [1,2,3])"
+        required: false
+        default: "[1]"
+      fin:
+        description: "Expression (grep -E) de la phrase où s'arrêter sur chaque page (début du pied de page)"
+        required: false
+        default: ""
+      attente_geste:
+        description: "Secondes entre deux gestes"
+        required: false
+        default: "3"
+
+jobs:
+  banc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 230
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: ${{ fromJSON(inputs.lots || '[1]') }}
+    env:
+      TALKBACK_COMMIT: 229212fdf5842191d0a93fc95d9ca1423b346866
+      ESPEAK_APK: https://f-droid.org/repo/com.reecedunn.espeak_22.apk
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Faire de la place sur le disque
+        run: |
+          df -h / | tail -1
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/lib/android/sdk/ndk/* /usr/share/swift
+          sudo docker image prune -af > /dev/null 2>&1 || true
+          df -h / | tail -1
+
+      - name: Accélération matérielle (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+
+      - name: Outils Android pour compiler TalkBack
+        run: |
+          yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;35.0.0" "build-tools;36.0.0" "ndk;21.4.7075529" > /dev/null
+
+      - name: Code source de TalkBack, avec la retouche du banc
+        run: |
+          mkdir tb && cd tb
+          git init -q && git remote add origin https://github.com/google/talkback.git
+          git fetch -q --depth 1 origin "$TALKBACK_COMMIT" && git checkout -q FETCH_HEAD
+          git apply ../banc-talkback/talkback.patch
+          mkdir -p ~/.gradle/init.d && cp ../banc-talkback/init.gradle ~/.gradle/init.d/banc.gradle
+
+      - name: Compilation de TalkBack
+        working-directory: tb
+        run: |
+          export ANDROID_SDK="$ANDROID_SDK_ROOT"
+          ./build.sh > ../compilation.log 2>&1 || { tail -60 ../compilation.log; exit 1; }
+          tail -5 ../compilation.log
+          cp build/outputs/apk/phone/debug/*-phone-debug.apk ../talkback.apk
+          gradle --stop || true
+          cd .. && rm -rf tb ~/.gradle/caches ~/.android/build-cache
+          sudo rm -rf /usr/local/lib/android/sdk/ndk/*
+          df -h / | tail -1
+
+      - name: eSpeak NG (voix libre, depuis F-Droid)
+        run: curl -sSL -o espeak.apk "$ESPEAK_APK" && ls -l espeak.apk talkback.apk
+
+      - name: Android 14 + TalkBack + Chrome
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis_playstore
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          disk-size: 4G
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: DEMO="${{ inputs.adresse }}" GESTES="${{ inputs.gestes || '40' }}" ATTENTE_FIN="${{ inputs.attente_fin || '0' }}" LISTE="${{ inputs.liste }}" LOT="${{ strategy.job-index }}" LOTS="${{ strategy.job-total }}" FIN="${{ inputs.fin }}" ATTENTE_GESTE="${{ inputs.attente_geste || '3' }}" bash banc-talkback/piloter.sh
+
+      - name: Chiffrer les résultats (le code est public, les relevés ne le sont pas)
+        # Une clé tirée au hasard chiffre les résultats (AES-256) ; elle-même est chiffrée avec la clé publique du dépôt
+        # (cle_publique_resultats.pem). Seule la clé privée, gardée hors du dépôt, rouvre le tout (dechiffrer.sh).
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p banc-talkback/sortie _chiffre
+          tar -czf _resultats.tgz -C banc-talkback sortie
+          openssl rand -out _cle -hex 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in _resultats.tgz -out _chiffre/resultats.tgz.chiffre -pass file:_cle
+          openssl pkeyutl -encrypt -pubin -inkey cle_publique_resultats.pem -pkeyopt rsa_padding_mode:oaep -in _cle -out _chiffre/cle.chiffree
+          rm -f _cle _resultats.tgz talkback.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-talkback-resultats-chiffres-${{ matrix.lot }}
+          path: _chiffre/
+          if-no-files-found: warn
