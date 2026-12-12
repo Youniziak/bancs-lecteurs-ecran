@@ -91,7 +91,9 @@ Sans JavaScript (`sansjs`), le banc ne pouvait pas empêcher le clic de placemen
 bloqueur est un script. Le 12 décembre, sur la page Paris du site d'Okeenea, la page a changé trois fois de suite avant
 la lecture des titres (exécution 49024307203). Pendant le placement, le banc bloque maintenant aussi toute navigation de
 la page dans le navigateur (`bloquerNavigation`, dans `tests/verif_page.js`). Faute posée exprès :
-`demo/lien_au_milieu.html`, dans `listes/placement.txt`.
+`demo/lien_au_milieu.html`, dans `listes/placement.txt`. Vérifié le 12 décembre (exécution 49027578700, `sansjs`) :
+NVDA lit cette page en entier, sans en changer. (Sur ces pages d'essai, la liste des titres reste vide : leur seul titre
+est tout en haut, là où NVDA est placé, et « titre suivant » cherche après lui.)
 
 ## Ce qu'on peut affirmer
 
