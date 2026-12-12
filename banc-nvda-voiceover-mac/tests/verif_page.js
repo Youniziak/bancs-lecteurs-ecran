@@ -1,0 +1,46 @@
+// Vérifie qu'un relevé vient bien de la page voulue.
+// Le 10 décembre 2026 (exécution 48597990893), sur 5 pages du site d'Okeenea, la liste des titres de NVDA était celle
+// d'une autre page : contact et métropole de Lyon ont donné les titres de la page « accompagnement expert », hôtel
+// Carlton, Paris et Roanne ceux de la page « collectivité publique ». Le journal de NVDA passe de « link, home » au
+// titre de niveau 1 de l'autre page. Le parcours et la tabulation de ces pages étaient bons. Cause pas trouvée : piste,
+// le clic que fait Guidepup au milieu de la page avant de lire (navigateToWebContent, page.locator("body").click()),
+// mais il ne change pas de page quand on le refait sans lecteur d'écran (Chromium, 1280 × 720).
+// Deux contrôles, donc : l'adresse du navigateur, et le titre de niveau 1 de la page dans la liste des titres.
+
+// Lettres et chiffres seulement, sans accents ni majuscules : « Ville de Bayonne : 100% » et « ville de bayonne :
+// 100 pour cent » commencent pareil.
+const lettres = s => (s || '').normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// Deux adresses désignent-elles la même page (sans la barre finale, la requête ni l'ancre) ?
+function memeAdresse(a, b) {
+  const n = s => {
+    try {
+      const u = new URL(s);
+      return (u.protocol === 'file:' ? u.protocol + u.pathname : u.origin + u.pathname).replace(/\/$/, '');
+    } catch (e) { return String(s); }
+  };
+  return n(a) === n(b);
+}
+
+// Le premier titre de niveau 1 qui a du texte visible, ou '' s'il n'y en a pas.
+async function titre1(page) {
+  return page.evaluate(() => {
+    // innerText d'un élément caché (display: none) rend tout son texte : on regarde d'abord s'il est affiché.
+    for (const h of document.querySelectorAll('h1')) {
+      if (!h.getClientRects().length || getComputedStyle(h).visibility === 'hidden') continue;
+      const t = (h.innerText || '').trim();
+      if (t) return t;
+    }
+    return '';
+  }).catch(() => '');
+}
+
+// La liste des titres contient-elle le début du titre de niveau 1 (ses 12 premières lettres ou chiffres) ?
+// Sans titre de niveau 1 sur la page, il n'y a rien à vérifier.
+function contientTitre1(lignes, h1) {
+  const cle = lettres(h1).slice(0, 12);
+  if (!cle) return true;
+  return lettres(lignes.join(' ')).includes(cle);
+}
+
+module.exports = { lettres, memeAdresse, titre1, contientTitre1 };

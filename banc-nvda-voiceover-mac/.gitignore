@@ -1,0 +1,5 @@
+node_modules/
+sortie/
+test-results/
+recordings/
+playwright-report/

@@ -1,0 +1,5 @@
+# Liste d'essai du banc (lue à chaque envoi sur la branche) : la page aux fautes posées exprès, puis deux pages faites
+# comme celles du site d'Okeenea (tout dans main, pied de page qui commence par « NOTRE SOCIÉTÉ » ou « OUR COMPANY »).
+fautes.html
+site_1.html
+site_2.html

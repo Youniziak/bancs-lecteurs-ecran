@@ -6,6 +6,8 @@ ce que les lecteurs d'écran disent. On ne devine pas ce qu'un lecteur d'écran 
 - `banc-jaws/` : JAWS 2026, sur Windows, avec Chrome.
 - `banc-voiceover-ios/` : VoiceOver d'iOS, dans Safari, sur un iPhone simulé (Xcode 27). En essai : le même test
   sur un vrai iPhone, chez BrowserStack.
+- `banc-nvda-voiceover-mac/` : NVDA avec Chrome, sur Windows, et VoiceOver de macOS avec WebKit (le moteur de Safari),
+  pilotés par Guidepup (licence MIT). Rassemblé ici le 12 décembre 2026.
 
 ## Les règles
 
@@ -42,6 +44,7 @@ Chaque envoi sur `main` qui touche un banc le lance sur ses pages d'essai. À la
 gh workflow run banc-jaws.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
 gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f adresses='https://…|https://…'
 gh workflow run banc-voiceover-ios-browserstack.yml --repo Youniziak/bancs-lecteurs-ecran
+gh workflow run banc-nvda-voiceover-mac.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
 ```
 
 Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.
@@ -51,4 +54,9 @@ comptées.
 
 ## Licence
 
-Pas encore choisie : tous droits réservés pour l'instant.
+EUPL 1.2, la licence publique de l'Union européenne (fichier `LICENSE`). Qui modifie ces bancs et les diffuse,
+ou les propose en service en ligne, doit partager ses modifications sous la même licence. La licence ne donne aucun
+droit sur les noms ni les marques de l'auteur.
+
+Les logiciels pilotés gardent leurs propres licences : JAWS tourne en mode de démonstration, selon la licence de
+Freedom Scientific ; Guidepup et Playwright sont sous licence MIT.

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page d'essai du banc des lecteurs d'écran</title>
+</head>
+<body>
+<!-- Fautes posées exprès : le banc doit les faire entendre. -->
+<h1>Page d'essai du banc</h1>
+<p>Un paragraphe en français, pour commencer.</p>
+<!-- faute 1 : un bouton sans nom (une icône seule) -->
+<button type="button"><svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8"/></svg></button>
+<!-- faute 2 : un lien-image sans texte alternatif -->
+<a href="#fin"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACwAAAAAAQABAAACAkQBADs=" width="40" height="40"></a>
+<!-- faute 3 : un nom en anglais qui remplace le texte du lien -->
+<a href="#fin" aria-label="home">Accueil</a>
+<!-- faute 4 : un titre de niveau 3 juste après le niveau 1 -->
+<h3>Un titre de niveau 3 après le niveau 1</h3>
+<!-- témoin : un bouton bien nommé -->
+<button type="button">Envoyer le message</button>
+<p id="fin">Fin de la page d'essai.</p>
+</body>
+</html>

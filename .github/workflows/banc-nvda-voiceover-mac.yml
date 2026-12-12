@@ -1,0 +1,182 @@
+# Banc NVDA et VoiceOver : sur les machines Windows et macOS de GitHub, Guidepup (licence MIT) fait lire une page
+# par le vrai NVDA (avec Chrome) et le vrai VoiceOver (avec WebKit, le moteur de Safari), et garde tout ce qu'ils disent.
+# Se lance à la main (onglet Actions, ou l'API de GitHub), avec l'adresse de la page ; et à chaque envoi sur main qui
+# touche le banc : il lit alors sa page d'essai (fautes posées exprès).
+# Les résultats sont chiffrés avant d'être gardés (clé publique du dépôt) : le dépôt est public, les relevés non.
+name: banc-nvda-voiceover-mac
+
+on:
+  push:
+    branches: [main]
+    paths: ['banc-nvda-voiceover-mac/**', '.github/workflows/banc-nvda-voiceover-mac.yml']
+  workflow_dispatch:
+    inputs:
+      adresse:
+        description: "Page à lire (vide : la page d'essai du banc, avec des fautes posées exprès)"
+        required: false
+        default: ""
+      pas:
+        description: "Nombre d'éléments à parcourir"
+        required: false
+        default: "60"
+      lecteurs:
+        description: "nvda, voiceover, ou les-deux"
+        required: false
+        default: "les-deux"
+      tabs:
+        description: "Nombre d'appuis sur Tab après le parcours (0 : pas de tabulation)"
+        required: false
+        default: "0"
+      liste:
+        description: "Plusieurs pages : un fichier de banc-nvda-voiceover-mac/ avec une adresse par ligne (par exemple listes/okeenea_site.txt)"
+        required: false
+        default: ""
+      lots:
+        description: "Machines qui se partagent la liste, en JSON (par exemple [1,2,3,4,5,6])"
+        required: false
+        default: "[1]"
+      fin:
+        description: "Le parcours s'arrête sur la phrase qui vérifie cette expression (début du pied de page)"
+        required: false
+        default: ""
+      fin_tab:
+        description: "La tabulation s'arrête sur ce qui vérifie cette expression (premier lien du pied de page)"
+        required: false
+        default: ""
+      modes:
+        description: "Façons de lire : parcours, titres, tabulation (séparées par des virgules)"
+        required: false
+        default: "parcours,titres,tabulation"
+      captures:
+        description: "Captures d'écran pendant la lecture : 1 (oui) ou 0 (non, pour un site entier)"
+        required: false
+        default: "1"
+
+jobs:
+  nvda:
+    if: inputs.lecteurs != 'voiceover'
+    runs-on: windows-latest
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: ${{ fromJSON(github.event_name == 'push' && '[1]' || inputs.lots || '[1]') }}
+    defaults:
+      run:
+        working-directory: banc-nvda-voiceover-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Préparer Windows et installer NVDA (version de Guidepup, vérifiée par son empreinte)
+        run: |
+          npx guidepup setup --ci
+          npx guidepup install
+      - run: npx playwright install chromium
+      - name: NVDA lit la page
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+          PAS: ${{ inputs.pas || '60' }}
+          TABS: ${{ github.event_name == 'push' && '20' || inputs.tabs }}
+          LISTE: ${{ github.event_name == 'push' && 'listes/essai.txt' || inputs.liste }}
+          FIN: ${{ github.event_name == 'push' && '^\s*(notre société|our company)\s*$' || inputs.fin }}
+          FIN_TAB: ${{ github.event_name == 'push' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
+          MODES: ${{ inputs.modes || 'parcours,titres,tabulation' }}
+          CAPTURES: ${{ inputs.captures || '1' }}
+          LOT: ${{ strategy.job-index }}
+          LOTS: ${{ strategy.job-total }}
+        run: npx playwright test --project=nvda
+      - name: Chiffrer les résultats (le code est public, les relevés ne le sont pas)
+        # Une clé tirée au hasard chiffre les résultats (AES-256) ; elle-même est chiffrée avec la clé publique du dépôt
+        # (cle_publique_resultats.pem). Seule la clé privée, gardée hors du dépôt, rouvre le tout (dechiffrer.sh).
+        if: always()
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          b=banc-nvda-voiceover-mac
+          mkdir -p "$b/sortie" _chiffre
+          parts=sortie
+          if [ -d "$b/recordings" ]; then parts="$parts recordings"; fi
+          tar -czf _resultats.tgz -C "$b" $parts
+          openssl rand -out _cle -hex 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in _resultats.tgz -out _chiffre/resultats.tgz.chiffre -pass file:_cle
+          openssl pkeyutl -encrypt -pubin -inkey cle_publique_resultats.pem -pkeyopt rsa_padding_mode:oaep -in _cle -out _chiffre/cle.chiffree
+          rm -f _cle _resultats.tgz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-nvda-resultats-chiffres-${{ matrix.lot }}
+          path: _chiffre/
+          if-no-files-found: warn
+
+  voiceover:
+    if: inputs.lecteurs != 'nvda'
+    runs-on: macos-15
+    timeout-minutes: 170
+    strategy:
+      fail-fast: false
+      matrix:
+        lot: ${{ fromJSON(github.event_name == 'push' && '[1]' || inputs.lots || '[1]') }}
+    defaults:
+      run:
+        working-directory: banc-nvda-voiceover-mac
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Préparer macOS pour piloter VoiceOver
+        run: |
+          npx guidepup setup --ci --macos-record
+          npx guidepup install
+      - name: Couper les coins actifs de l'écran
+        # Le coin en bas à droite ouvre « Quick Note » par défaut. Le pointeur, qui suit VoiceOver, peut y arriver : le
+        # 10 décembre, la lecture de 6 pages s'est arrêtée sur cette fenêtre (exécution 48626476931). 1 : aucune action.
+        run: |
+          for c in tl tr bl br; do
+            defaults write com.apple.dock wvous-$c-corner -int 1
+            defaults write com.apple.dock wvous-$c-modifier -int 0
+          done
+          killall Dock || true
+          defaults read com.apple.dock | grep wvous
+      - run: npx playwright install webkit
+      - name: VoiceOver lit la page
+        env:
+          ADRESSE: ${{ inputs.adresse }}
+          PAS: ${{ inputs.pas || '60' }}
+          TABS: ${{ github.event_name == 'push' && '0' || inputs.tabs }}
+          LISTE: ${{ github.event_name == 'push' && 'listes/essai.txt' || inputs.liste }}
+          FIN: ${{ github.event_name == 'push' && '^\s*(notre société|our company)\s*$' || inputs.fin }}
+          FIN_TAB: ${{ github.event_name == 'push' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
+          MODES: ${{ inputs.modes || 'parcours,titres,tabulation' }}
+          CAPTURES: ${{ inputs.captures || '1' }}
+          LOT: ${{ strategy.job-index }}
+          LOTS: ${{ strategy.job-total }}
+        run: npx playwright test --project=voiceover
+      - name: Chiffrer les résultats (le code est public, les relevés ne le sont pas)
+        # Une clé tirée au hasard chiffre les résultats (AES-256) ; elle-même est chiffrée avec la clé publique du dépôt
+        # (cle_publique_resultats.pem). Seule la clé privée, gardée hors du dépôt, rouvre le tout (dechiffrer.sh).
+        if: always()
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          b=banc-nvda-voiceover-mac
+          mkdir -p "$b/sortie" _chiffre
+          parts=sortie
+          if [ -d "$b/recordings" ]; then parts="$parts recordings"; fi
+          tar -czf _resultats.tgz -C "$b" $parts
+          openssl rand -out _cle -hex 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in _resultats.tgz -out _chiffre/resultats.tgz.chiffre -pass file:_cle
+          openssl pkeyutl -encrypt -pubin -inkey cle_publique_resultats.pem -pkeyopt rsa_padding_mode:oaep -in _cle -out _chiffre/cle.chiffree
+          rm -f _cle _resultats.tgz
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-voiceover-resultats-chiffres-${{ matrix.lot }}
+          path: _chiffre/
+          if-no-files-found: warn
