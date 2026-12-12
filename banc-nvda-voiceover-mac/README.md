@@ -67,8 +67,19 @@ gh workflow run banc-nvda-voiceover-mac.yml --repo <compte>/bancs-lecteurs-ecran
 
 Réponse attendue, dans les mots des deux lecteurs : sans perturbation, « Texte ajouté par le script » et « Texte ajouté
 grâce à un service extérieur » sont lus, « Texte caché par la mise en forme » et « Texte affiché seulement sur un petit
-écran » ne le sont pas ; `sansjs` enlève la première phrase, `services` la deuxième (sa bibliothèque vient de
-jsDelivr) ; `sanscss` fait lire la troisième, `etroit` la quatrième.
+écran » ne le sont pas ; `sansjs` enlève les deux premières (c'est le script qui les écrit), `services` la deuxième
+(sa bibliothèque vient de jsDelivr) ; `sanscss` fait lire la troisième et la quatrième (sans feuille de style, plus rien
+n'est caché), `etroit` la quatrième. Vérifié le 12 décembre : VoiceOver (exécutions 49022798190 à 49022820370) et NVDA
+(49023813328, 49023820813, 49023822979, 49023824937, 49023826972), chacun exactement comme attendu.
+
+Une page où rien ne s'atteint au clavier (ni lien, ni bouton, ni champ) : Guidepup place NVDA dans la page avec la
+touche Tab, et ce Tab sort alors de la page. NVDA ne lit pas la page : la première version de la page d'essai, sans lien,
+n'a donné que « expanded », « list » et des phrases vides (exécutions 49022798190 à 49022820370). La page d'essai a donc
+un lien, et le relevé de NVDA d'une page sans rien d'atteignable finit par « === attention : rien sur cette page ne
+s'atteint au clavier ; NVDA a pu lire la barre du navigateur au lieu de la page === ». Faute posée exprès pour le
+vérifier : `demo/rien_au_clavier.html` (liste `listes/placement.txt`). Le 12 décembre (exécution 49023813328) : la page
+avec un lien est lue en entier, la page sans rien d'atteignable redonne « expanded », « list », avec la marque.
+VoiceOver se place autrement : il a lu en entier la première version de la page d'essai, sans lien.
 
 ## Ce qu'on peut affirmer
 
@@ -97,7 +108,7 @@ Le 10 décembre (exécution 48597990893), sur 5 des 66 pages du site d'Okeenea, 
 - l'adresse : si le navigateur n'est plus sur la page à lire juste avant la lecture, le banc rouvre la page (trois essais, puis une erreur) ; s'il en est sorti pendant la lecture, le relevé finit par « === attention : la page a changé pendant la lecture, … === » ;
 - le titre de niveau 1 : s'il manque dans la liste des titres, elle finit par « === attention : le titre de niveau 1 de la page, « … », n'est pas dans cette liste : elle vient peut-être d'une autre page === ».
 
-Essai sans lecteur d'écran, sur des fautes posées exprès : `node tests/essai_verif_page.js`. Réponse attendue : 13 lignes « ok », puis « Tous les essais donnent le résultat attendu. » Sur les 66 listes de titres de NVDA et les 63 de VoiceOver du 10 décembre, le contrôle du titre de niveau 1 signale les 5 mauvaises, et aucune autre. Le 11 décembre, il a tourné avec les vrais lecteurs sur GitHub : NVDA sur 5 pages (exécution 48719026380), VoiceOver sur 10 pages (48718765677 et 48719970908). Aucune alerte, et chaque liste commence bien par le titre de niveau 1 de sa page. Le défaut ne s'est pas reproduit : le contrôle n'a donc pas encore sonné sur une vraie autre page.
+Essai sans lecteur d'écran, sur des fautes posées exprès : `node tests/essai_verif_page.js`. Réponse attendue : 16 lignes « ok », puis « Tous les essais donnent le résultat attendu. » (Les 3 dernières comptent ce qui s'atteint au clavier, voir le test de chaos.) Sur les 66 listes de titres de NVDA et les 63 de VoiceOver du 10 décembre, le contrôle du titre de niveau 1 signale les 5 mauvaises, et aucune autre. Le 11 décembre, il a tourné avec les vrais lecteurs sur GitHub : NVDA sur 5 pages (exécution 48719026380), VoiceOver sur 10 pages (48718765677 et 48719970908). Aucune alerte, et chaque liste commence bien par le titre de niveau 1 de sa page. Le défaut ne s'est pas reproduit : le contrôle n'a donc pas encore sonné sur une vraie autre page.
 
 ## Fenêtres qui s'ouvrent pendant la lecture (VoiceOver)
 
@@ -113,3 +124,4 @@ Relectures du 11 décembre, avec ces corrections : 10 pages, aucune fenêtre, to
 
 - 12 décembre 2026 : rassemblé dans le dépôt public, résultats chiffrés (clé publique du dépôt) ; liste `listes/okeenea_audit_ara.txt`, les 10 pages d'un audit RGAA.
 - 12 décembre 2026, le soir : test de chaos (entrée `perturbation`), page d'essai `demo/chaos.html`.
+- 12 décembre 2026, la nuit : la page d'essai du test de chaos reçoit un lien (NVDA ne pouvait pas s'y placer) ; marque « rien sur cette page ne s'atteint au clavier » et sa faute posée, `demo/rien_au_clavier.html`.
