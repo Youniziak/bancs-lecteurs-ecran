@@ -1,0 +1,4 @@
+# Placement de NVDA dans la page : une page avec un lien (chaos.html), et une page où rien ne s'atteint au clavier
+# (rien_au_clavier.html, faute posée exprès : son relevé de NVDA doit finir par la marque « attention »).
+chaos.html
+rien_au_clavier.html

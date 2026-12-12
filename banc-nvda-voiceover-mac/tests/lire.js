@@ -23,7 +23,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { memeAdresse, titre1, contientTitre1 } = require('./verif_page');
+const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier } = require('./verif_page');
 
 const RACINE = path.join(__dirname, '..');
 const SORTIE = path.join(RACINE, 'sortie');
@@ -52,6 +52,13 @@ let noteLente = '';            // lente : ce qui a été réglé, ou pourquoi ç
 const marquePerturbation = () => PERTURBATION ? [`=== perturbation : ${PERTURBATION}${
   PERTURBATION === 'services' ? ` (services d'autres sites coupés${SITE_PROPRE.length ? ', sauf ' + SITE_PROPRE.join(', ') : ''}${BLOQUER.length ? ' ; seulement ' + BLOQUER.join(', ') : ''})` : ''}${
   PERTURBATION === 'lente' ? ' (' + noteLente + ')' : ''} ===`] : [];
+
+// NVDA : Guidepup le place dans la page avec la touche Tab (navigateToWebContent, readNextFocusableItem). Sur une page
+// où rien ne s'atteint au clavier, ce Tab sort de la page vers la barre d'adresse de Chrome, et NVDA lit la barre au
+// lieu de la page : « expanded », « list » (page d'essai du test de chaos, exécutions 49022798190 à 49022820370, le 12
+// décembre 2026). Le relevé le dit, pour ne pas prendre ces mots pour ceux de la page.
+const marqueSansClavier = (nom, cible) => nom === 'nvda' && cible.atteignables === 0
+  ? ["=== attention : rien sur cette page ne s'atteint au clavier ; NVDA a pu lire la barre du navigateur au lieu de la page ==="] : [];
 
 // Une fois, avant la première page : la perturbation qui tient pour toute la lecture
 async function perturber(page) {
@@ -149,6 +156,7 @@ async function ouvre(page, lecteur, cible) {
       window.__bancBloqueClic = e => { e.preventDefault(); e.stopPropagation(); };
       window.addEventListener('click', window.__bancBloqueClic, true);
     }).catch(() => {});
+    cible.atteignables = await atteignablesAuClavier(page);
     await lecteur.navigateToWebContent();
     await page.evaluate(() => window.removeEventListener('click', window.__bancBloqueClic, true)).catch(() => {});
     if (memeAdresse(page.url(), attendue)) return attendue;
@@ -182,7 +190,7 @@ async function parcours(page, lecteur, nom, cible) {
     }
   }
   pageChangee(page, attendue, lignes);
-  lignes.push(...marquePerturbation());
+  lignes.push(...marqueSansClavier(nom, cible), ...marquePerturbation());
   if (PERTURBATION === 'lente') lignes.push(`=== page chargée en ${cible.chargement} s ===`);
   ecrit(cible.dossier, `${nom}_parcours.txt`, lignes);
   return lignes.length - 2;
@@ -202,7 +210,7 @@ async function titres(page, lecteur, nom, cible) {
     if (pareil >= 2) break;
   }
   pageChangee(page, attendue, lignes);
-  lignes.push(...marquePerturbation());
+  lignes.push(...marqueSansClavier(nom, cible), ...marquePerturbation());
   if (PERTURBATION === 'lente') lignes.push(`=== page chargée en ${cible.chargement} s ===`);
   if (!contientTitre1(lignes, h1)) {
     lignes.push(`=== attention : le titre de niveau 1 de la page, « ${h1.slice(0, 80)} », n'est pas dans cette liste : elle vient peut-être d'une autre page ===`);
@@ -243,7 +251,7 @@ async function tabulation(page, lecteur, nom, cible) {
     }
   }
   pageChangee(page, attendue, lignes);
-  lignes.push(...marquePerturbation());
+  lignes.push(...marqueSansClavier(nom, cible), ...marquePerturbation());
   if (PERTURBATION === 'lente') lignes.push(`=== page chargée en ${cible.chargement} s ===`);
   ecrit(cible.dossier, `${nom}_tabulation.txt`, lignes);
   return lignes.length - 1;

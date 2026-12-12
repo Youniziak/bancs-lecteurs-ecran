@@ -16,14 +16,17 @@
      - services : « Texte ajouté grâce à un service extérieur » ne doit pas être lu (jQuery vient de jsDelivr) ;
      - sanscss : « Texte caché par la mise en forme » doit être lu ;
      - etroit : « Texte affiché seulement sur un petit écran » doit être lu.
-     Sans perturbation : les deux premiers sont lus, les deux derniers non. -->
+     Sans perturbation : les deux premiers sont lus, les deux derniers non.
+     Le lien de la fin n'est pas une phrase témoin : sans rien d'atteignable au clavier, Guidepup ne peut pas placer NVDA
+     dans la page (son Tab sort vers la barre d'adresse ; voir rien_au_clavier.html). -->
 <main>
-  <h1>Page d'essai du test de chaos</h1>
+  <h1 id="haut">Page d'essai du test de chaos</h1>
   <p>Texte écrit dans la page.</p>
   <p id="par-script"></p>
   <p id="par-service"></p>
   <div class="cache">Texte caché par la mise en forme.</div>
   <p class="petit-ecran">Texte affiché seulement sur un petit écran.</p>
+  <p><a href="#haut">Lien vers le haut de la page.</a></p>
   <p>Fin de la page d'essai.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>

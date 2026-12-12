@@ -1,9 +1,13 @@
 // Essai de verif_page.js sur des fautes posées exprès, sans lecteur d'écran : node tests/essai_verif_page.js
 // 1) adresses, 2) titres de niveau 1 et listes de titres, 3) le premier h1 visible d'une vraie page (Chromium),
 // 4) un clic au milieu de la page, comme Guidepup, sur une page où un lien couvre le milieu : le changement d'adresse
-//    doit se voir. Sort avec le code 1 si un essai ne donne pas le résultat attendu.
+//    doit se voir. 5) les éléments atteignables au clavier : la page d'essai du test de chaos en a un (son lien), la
+//    page rien_au_clavier.html (faute posée exprès) aucun. Sort avec le code 1 si un essai ne donne pas le résultat
+//    attendu.
 const { chromium } = require('playwright');
-const { memeAdresse, titre1, contientTitre1 } = require('./verif_page');
+const path = require('path');
+const { pathToFileURL } = require('url');
+const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier } = require('./verif_page');
 
 let rate = 0;
 const essai = (nom, obtenu, attendu) => {
@@ -44,6 +48,13 @@ essai('page sans titre de niveau 1', contientTitre1(['1\tButton Text'], ''), tru
   await p.waitForURL('**/autre');
   essai('clic au milieu qui change de page (faute posée) : adresse', memeAdresse(p.url(), attendue), false);
   essai('… et le h1 de la page voulue manque dans ce qu\'on lit ensuite', contientTitre1([`1\t${await titre1(p)}, heading, level 1`], 'Page voulue'), false);
+  const demo = nom => pathToFileURL(path.join(__dirname, '..', 'demo', nom)).href;
+  await p.goto(demo('chaos.html'));
+  essai('page d\'essai du test de chaos : éléments atteignables au clavier', await atteignablesAuClavier(p), 1);
+  await p.goto(demo('rien_au_clavier.html'));
+  essai('page sans rien d\'atteignable (faute posée) : éléments atteignables au clavier', await atteignablesAuClavier(p), 0);
+  await p.setContent('<a href="#a" style="display:none">caché</a><a href="#b" tabindex="-1">hors Tab</a><button disabled>éteint</button><a>sans adresse</a>');
+  essai('lien caché, tabindex négatif, bouton éteint, lien sans adresse : rien d\'atteignable', await atteignablesAuClavier(p), 0);
   await b.close();
   console.log(rate ? `${rate} essai(s) raté(s)` : 'Tous les essais donnent le résultat attendu.');
   process.exit(rate ? 1 : 0);

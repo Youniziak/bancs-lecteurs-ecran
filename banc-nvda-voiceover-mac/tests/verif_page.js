@@ -35,6 +35,19 @@ async function titre1(page) {
   }).catch(() => '');
 }
 
+// Combien d'éléments de la page s'atteignent avec la touche Tab (liens, boutons, champs, cadres…, affichés, sans
+// tabindex négatif ni « disabled »). Guidepup place NVDA dans la page avec un Tab : à 0, ce Tab sort de la page.
+async function atteignablesAuClavier(page) {
+  return page.evaluate(() => {
+    const sel = 'a[href], area[href], button, input:not([type="hidden"]), select, textarea, iframe, summary, '
+      + 'audio[controls], video[controls], [contenteditable=""], [contenteditable="true"], [tabindex]';
+    return [...document.querySelectorAll(sel)].filter(e => {
+      if (e.matches('[tabindex^="-"]') || e.matches(':disabled')) return false;
+      return e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    }).length;
+  }).catch(() => -1);
+}
+
 // La liste des titres contient-elle le début du titre de niveau 1 (ses 12 premières lettres ou chiffres) ?
 // Sans titre de niveau 1 sur la page, il n'y a rien à vérifier.
 function contientTitre1(lignes, h1) {
@@ -43,4 +56,4 @@ function contientTitre1(lignes, h1) {
   return lettres(lignes.join(' ')).includes(cle);
 }
 
-module.exports = { lettres, memeAdresse, titre1, contientTitre1 };
+module.exports = { lettres, memeAdresse, titre1, contientTitre1, atteignablesAuClavier };
