@@ -9,6 +9,8 @@ ce que les lecteurs d'écran disent. On ne devine pas ce qu'un lecteur d'écran 
 - `banc-nvda-voiceover-mac/` : NVDA avec Chrome, sur Windows, et VoiceOver de macOS avec WebKit (le moteur de Safari),
   pilotés par Guidepup (licence MIT). Rassemblé ici le 12 décembre 2026.
 - `banc-talkback/` : TalkBack d'Android 14, avec Chrome, dans un émulateur. Rassemblé ici le 12 décembre 2026.
+- `.github/workflows/tous-les-lecteurs.yml`, `recuperer.sh` et `cote_a_cote.py` : les cinq lecteurs en une seule
+  commande, puis leurs mots côte à côte (12 décembre 2026). Guide pour démarrer : `DEMARRER.md`.
 
 ## Les règles
 
@@ -39,6 +41,21 @@ Pour lire un résultat : télécharger l'artefact dans un dossier, puis
 ```
 
 Réponse attendue : « déchiffré dans resultats/ », puis la liste des fichiers.
+
+## Tous les lecteurs en une seule commande
+
+Le guide pas à pas est dans `DEMARRER.md` : copier le dépôt, créer sa clé, lancer, récupérer, mettre côte à côte.
+
+```
+gh workflow run tous-les-lecteurs.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
+./recuperer.sh <numéro de l'exécution> <clé privée> resultats/
+python3 cote_a_cote.py resultats/ > rapport.md
+```
+
+La première ligne fait lire la même liste par JAWS, NVDA, VoiceOver sur Mac, TalkBack et VoiceOver sur iPhone, dans la
+même exécution ; sans liste, chacun lit les pages d'essai. La deuxième télécharge et déchiffre tous les résultats. La
+troisième met leurs mots côte à côte, page par page : les titres rapprochés d'un lecteur à l'autre (niveau différent,
+titre absent, titre dit en plusieurs arrêts, saut de niveau), puis les mots de chaque lecteur.
 
 ## Lancer un banc
 
