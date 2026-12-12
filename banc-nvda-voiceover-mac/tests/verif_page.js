@@ -66,4 +66,15 @@ function expressionArret(s) {
   return new RegExp(s, /[A-ZÀ-ÖØ-Þ]/.test(s.replace(/\\./g, '')) ? '' : 'i');
 }
 
-module.exports = { lettres, memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret };
+// Pendant que Guidepup place NVDA (son clic au milieu de <body>), la page ne doit pas changer. Le bloqueur écrit en script
+// (lire.js) ne marche pas sans JavaScript : le 12 décembre, sous la perturbation « sansjs », le clic est tombé trois fois
+// de suite sur un lien de la page Paris (exécution 49024307203). On bloque donc aussi, dans le navigateur, toute
+// navigation de la page pendant ce temps. Rend la fonction qui enlève le blocage.
+async function bloquerNavigation(page) {
+  const h = route => (route.request().isNavigationRequest() && route.request().frame() === page.mainFrame())
+    ? route.abort('aborted') : route.fallback();
+  await page.route('**/*', h);
+  return () => page.unroute('**/*', h).catch(() => {});
+}
+
+module.exports = { lettres, memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret, bloquerNavigation };

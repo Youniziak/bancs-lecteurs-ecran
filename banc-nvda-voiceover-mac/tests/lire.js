@@ -24,7 +24,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret } = require('./verif_page');
+const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret, bloquerNavigation } = require('./verif_page');
 
 const RACINE = path.join(__dirname, '..');
 const SORTIE = path.join(RACINE, 'sortie');
@@ -152,14 +152,20 @@ async function ouvre(page, lecteur, cible) {
     // (navigateNVDAtoWebContent.js : page.locator("body").click()). Sur la page des résultats de recherche d'Inclusive
     // City Maker (?s=beacon), ce clic tombait sur un lien et ouvrait un article, trois fois de suite (exécution
     // 48725725432). Pendant ce placement, le banc empêche donc un clic d'ouvrir quoi que ce soit. Essayé avant avec
-    // Playwright seul, sur cette page : sans le bloqueur, la page change ; avec, elle reste.
-    await page.evaluate(() => {
-      window.__bancBloqueClic = e => { e.preventDefault(); e.stopPropagation(); };
-      window.addEventListener('click', window.__bancBloqueClic, true);
-    }).catch(() => {});
-    cible.atteignables = await atteignablesAuClavier(page);
-    await lecteur.navigateToWebContent();
-    await page.evaluate(() => window.removeEventListener('click', window.__bancBloqueClic, true)).catch(() => {});
+    // Playwright seul, sur cette page : sans le bloqueur, la page change ; avec, elle reste. Sans JavaScript, ce bloqueur
+    // ne marche pas : bloquerNavigation (verif_page.js) bloque aussi la navigation dans le navigateur.
+    const debloquer = await bloquerNavigation(page);
+    try {   // le blocage doit tomber même si le placement échoue : sinon, la page suivante ne s'ouvrirait plus
+      await page.evaluate(() => {
+        window.__bancBloqueClic = e => { e.preventDefault(); e.stopPropagation(); };
+        window.addEventListener('click', window.__bancBloqueClic, true);
+      }).catch(() => {});
+      cible.atteignables = await atteignablesAuClavier(page);
+      await lecteur.navigateToWebContent();
+      await page.evaluate(() => window.removeEventListener('click', window.__bancBloqueClic, true)).catch(() => {});
+    } finally {
+      await debloquer();
+    }
     if (memeAdresse(page.url(), attendue)) return attendue;
     if (essai >= 3) throw new Error(`la page change avant la lecture, trois fois de suite : ${page.url()}`);
   }

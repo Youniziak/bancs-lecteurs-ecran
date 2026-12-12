@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page dont le milieu est un lien</title>
+</head>
+<body>
+<!-- Faute posée exprès, pour le banc lui-même : un grand lien couvre le milieu de la page, là où Guidepup clique pour
+     placer NVDA. Sans JavaScript (perturbation « sansjs »), le bloqueur écrit en script ne marche pas ; le blocage dans
+     le navigateur doit garder la page. -->
+<h1>Page dont le milieu est un lien</h1>
+<p>Un paragraphe avant le lien.</p>
+<p><a href="fautes.html" style="display:block;height:600px;background:#eee">Un grand lien vers une autre page</a></p>
+<p>Fin de la page d'essai.</p>
+</body>
+</html>

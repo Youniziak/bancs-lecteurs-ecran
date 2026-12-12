@@ -87,6 +87,12 @@ vérifier : `demo/rien_au_clavier.html` (liste `listes/placement.txt`). Le 12 d�
 avec un lien est lue en entier, la page sans rien d'atteignable redonne « expanded », « list », avec la marque.
 VoiceOver se place autrement : il a lu en entier la première version de la page d'essai, sans lien.
 
+Sans JavaScript (`sansjs`), le banc ne pouvait pas empêcher le clic de placement de Guidepup d'ouvrir un lien : son
+bloqueur est un script. Le 12 décembre, sur la page Paris du site d'Okeenea, la page a changé trois fois de suite avant
+la lecture des titres (exécution 49024307203). Pendant le placement, le banc bloque maintenant aussi toute navigation de
+la page dans le navigateur (`bloquerNavigation`, dans `tests/verif_page.js`). Faute posée exprès :
+`demo/lien_au_milieu.html`, dans `listes/placement.txt`.
+
 ## Ce qu'on peut affirmer
 
 Les phrases que le lecteur d'écran a produites, dans l'ordre. Pas le ressenti d'une personne aveugle, ni la voix exacte. NVDA et VoiceOver tournent en anglais : leurs mots à eux (« button », « heading ») sont en anglais, le texte de la page reste en français.
@@ -114,7 +120,7 @@ Le 10 décembre (exécution 48597990893), sur 5 des 66 pages du site d'Okeenea, 
 - l'adresse : si le navigateur n'est plus sur la page à lire juste avant la lecture, le banc rouvre la page (trois essais, puis une erreur) ; s'il en est sorti pendant la lecture, le relevé finit par « === attention : la page a changé pendant la lecture, … === » ;
 - le titre de niveau 1 : s'il manque dans la liste des titres, elle finit par « === attention : le titre de niveau 1 de la page, « … », n'est pas dans cette liste : elle vient peut-être d'une autre page === ».
 
-Essai sans lecteur d'écran, sur des fautes posées exprès : `node tests/essai_verif_page.js`. Réponse attendue : 16 lignes « ok », puis « Tous les essais donnent le résultat attendu. » (Les 3 dernières comptent ce qui s'atteint au clavier, voir le test de chaos.) Sur les 66 listes de titres de NVDA et les 63 de VoiceOver du 10 décembre, le contrôle du titre de niveau 1 signale les 5 mauvaises, et aucune autre. Le 11 décembre, il a tourné avec les vrais lecteurs sur GitHub : NVDA sur 5 pages (exécution 48719026380), VoiceOver sur 10 pages (48718765677 et 48719970908). Aucune alerte, et chaque liste commence bien par le titre de niveau 1 de sa page. Le défaut ne s'est pas reproduit : le contrôle n'a donc pas encore sonné sur une vraie autre page.
+Essai sans lecteur d'écran, sur des fautes posées exprès : `node tests/essai_verif_page.js`. Réponse attendue : 23 lignes « ok », puis « Tous les essais donnent le résultat attendu. » (Les dernières comptent ce qui s'atteint au clavier, l'expression d'arrêt et le clic de placement sans JavaScript : voir le test de chaos.) Sur les 66 listes de titres de NVDA et les 63 de VoiceOver du 10 décembre, le contrôle du titre de niveau 1 signale les 5 mauvaises, et aucune autre. Le 11 décembre, il a tourné avec les vrais lecteurs sur GitHub : NVDA sur 5 pages (exécution 48719026380), VoiceOver sur 10 pages (48718765677 et 48719970908). Aucune alerte, et chaque liste commence bien par le titre de niveau 1 de sa page. Le défaut ne s'est pas reproduit : le contrôle n'a donc pas encore sonné sur une vraie autre page.
 
 ## Fenêtres qui s'ouvrent pendant la lecture (VoiceOver)
 
@@ -130,5 +136,6 @@ Relectures du 11 décembre, avec ces corrections : 10 pages, aucune fenêtre, to
 
 - 12 décembre 2026 : rassemblé dans le dépôt public, résultats chiffrés (clé publique du dépôt) ; liste `listes/okeenea_audit_ara.txt`, les 10 pages d'un audit RGAA.
 - 12 décembre 2026, le soir : test de chaos (entrée `perturbation`), page d'essai `demo/chaos.html`.
+- 12 décembre 2026, la nuit : pendant le placement de NVDA, la navigation de la page est bloquée dans le navigateur (le bloqueur en script ne marche pas sans JavaScript).
 - 12 décembre 2026, la nuit : `fin` et `fin_tab` respectent la casse quand ils ont une majuscule.
 - 12 décembre 2026, la nuit : la page d'essai du test de chaos reçoit un lien (NVDA ne pouvait pas s'y placer) ; marque « rien sur cette page ne s'atteint au clavier » et sa faute posée, `demo/rien_au_clavier.html`.

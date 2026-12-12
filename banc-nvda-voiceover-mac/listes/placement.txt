@@ -1,4 +1,6 @@
-# Placement de NVDA dans la page : une page avec un lien (chaos.html), et une page où rien ne s'atteint au clavier
-# (rien_au_clavier.html, faute posée exprès : son relevé de NVDA doit finir par la marque « attention »).
+# Placement de NVDA dans la page : une page avec un lien (chaos.html) ; une page où rien ne s'atteint au clavier
+# (rien_au_clavier.html, faute posée exprès : son relevé de NVDA doit finir par la marque « attention ») ; une page dont
+# le milieu est un lien (lien_au_milieu.html, faute posée exprès : avec « sansjs », elle doit être lue sans changer de page).
 chaos.html
 rien_au_clavier.html
+lien_au_milieu.html

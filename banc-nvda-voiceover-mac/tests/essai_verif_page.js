@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret } = require('./verif_page');
+const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret, bloquerNavigation } = require('./verif_page');
 
 let rate = 0;
 const essai = (nom, obtenu, attendu) => {
@@ -64,6 +64,19 @@ essai('page sans titre de niveau 1', contientTitre1(['1\tButton Text'], ''), tru
   essai('page sans rien d\'atteignable (faute posée) : éléments atteignables au clavier', await atteignablesAuClavier(p), 0);
   await p.setContent('<a href="#a" style="display:none">caché</a><a href="#b" tabindex="-1">hors Tab</a><button disabled>éteint</button><a>sans adresse</a>');
   essai('lien caché, tabindex négatif, bouton éteint, lien sans adresse : rien d\'atteignable', await atteignablesAuClavier(p), 0);
+  // Le clic de placement sans JavaScript (perturbation « sansjs ») : le bloqueur en script laisse partir la page, le
+  // blocage dans le navigateur (bloquerNavigation) la garde
+  for (const avecBlocage of [false, true]) {
+    const ctx = await b.newContext({ javaScriptEnabled: false, viewport: { width: 1280, height: 720 } }); const q = await ctx.newPage();
+    await q.route('https://essai.local/**', r => r.fulfill({ contentType: 'text/html', body: r.request().url().endsWith('/autre')
+      ? '<h1>Autre page</h1>' : '<h1>Page voulue</h1><a href="/autre" style="position:fixed;inset:0;display:block">lien qui couvre tout</a>' }));
+    await q.goto('https://essai.local/voulue'); const voulue = q.url();
+    await q.evaluate(() => { window.__b = e => { e.preventDefault(); e.stopPropagation(); }; window.addEventListener('click', window.__b, true); });
+    const debloquer = avecBlocage ? await bloquerNavigation(q) : async () => {};
+    await q.locator('body').click(); await q.waitForTimeout(1500); await debloquer();
+    essai(`sans JavaScript, clic au milieu, ${avecBlocage ? 'avec' : 'sans'} le blocage dans le navigateur : reste sur la page`, memeAdresse(q.url(), voulue), avecBlocage);
+    await ctx.close();
+  }
   await b.close();
   console.log(rate ? `${rate} essai(s) raté(s)` : 'Tous les essais donnent le résultat attendu.');
   process.exit(rate ? 1 : 0);
