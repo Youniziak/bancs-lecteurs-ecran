@@ -112,8 +112,10 @@ def numero_page(chemin):
 
 def lire_lignes(chemin, lecteur):
     """Les phrases d'un relevé : (texte, note). Sans les marques du banc ni les conseils de TalkBack."""
-    sortie = []
+    sortie, gestes = [], 0
     for brute in chemin.read_text(encoding='utf-8', errors='replace').splitlines()[1:]:
+        if brute.startswith('=== geste'):
+            gestes += 1
         if not brute.strip() or brute.startswith('==='):
             continue
         l, note = brute, ''
@@ -136,7 +138,9 @@ def lire_lignes(chemin, lecteur):
         if lecteur == 'talkback' and l.startswith('Double-tap'):
             continue
         if lecteur == 'talkback' and l.startswith('No next'):
-            break  # bout de la page ; ensuite TalkBack passe à la barre de Chrome et repart en haut de la page
+            if gestes > 3:
+                break  # bout de la page ; ensuite TalkBack passe à la barre de Chrome et repart en haut de la page
+            continue  # dans les 3 premiers gestes : TalkBack partait du bas de la page, comme le banc (piloter.sh)
         sortie.append((l.replace('\t', ' ').strip(), note))
     return sortie
 

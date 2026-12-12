@@ -260,13 +260,21 @@ class EssaisCoteACote(unittest.TestCase):
 
     def test_talkback_s_arrete_au_bout_de_la_page(self):
         # exécution 49003027976 : sur une page courte, TalkBack dit « No next », passe à la barre de Chrome, puis relit
+        g = '=== geste 4 ==='
         with tempfile.TemporaryDirectory() as d:
             ecrire(d, 'sortie/07_u/talkback.txt', [
-                '=== page 07_u : https://exemple.org/u ===', 'Web View', 'Accueil, link', 'Une image, graphic',
-                'Fin de la page.', 'No next Default', 'No next Default', 'Home, Button', 'exemple.org/u, Edit box',
-                'Accueil, link', 'Une image, graphic'])
+                '=== page 07_u : https://exemple.org/u ===', 'Web View', g, 'Accueil, link', g, 'Une image, graphic', g,
+                'Un paragraphe.', g, 'Fin de la page.', g, 'No next Default', g, 'No next Default', g, 'Home, Button', g,
+                'exemple.org/u, Edit box', g, 'Accueil, link', g, 'Une image, graphic'])
             lus = cac.lire_lignes(Path(d) / 'sortie/07_u/talkback.txt', 'talkback')
-        self.assertEqual([t for t, _ in lus], ['Web View', 'Accueil, link', 'Une image, graphic', 'Fin de la page.'])
+            # « No next » dans les 3 premiers gestes (TalkBack partait du bas de la page) : pas un arrêt
+            ecrire(d, 'sortie/08_v/talkback.txt', [
+                '=== page 08_v : https://exemple.org/v ===', 'Web View', g, 'No next Default', g, 'Home, Button', g,
+                'Accueil, link', g, 'Un paragraphe.', g, 'No next Default', g, 'Home, Button'])
+            lus2 = cac.lire_lignes(Path(d) / 'sortie/08_v/talkback.txt', 'talkback')
+        self.assertEqual([t for t, _ in lus], ['Web View', 'Accueil, link', 'Une image, graphic', 'Un paragraphe.',
+                                               'Fin de la page.'])
+        self.assertEqual([t for t, _ in lus2], ['Web View', 'Home, Button', 'Accueil, link', 'Un paragraphe.'])
 
     def test_cas_d_un_vrai_site_sans_fausse_difference(self):
         page = self.pages['https://exemple.org/q']

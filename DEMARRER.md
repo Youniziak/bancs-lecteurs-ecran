@@ -65,7 +65,15 @@ Réponse attendue : pas de message d'erreur. L'exécution apparaît dans l'ongle
 « voiceover-mac / nvda ») : c'est normal, NVDA et VoiceOver sur Mac partagent un banc. Comptez environ une heure : le
 plus long est l'iPhone simulé.
 
-Quand tout est vert, faites les étapes 5 et 6, puis ouvrez le rapport à la page « fautes.html (page d'essai) ».
+L'iPhone simulé rate souvent un essai : parfois VoiceOver répète les textes et oublie le niveau des titres, parfois le
+Mac de GitHub n'arrive plus à ouvrir ou à fermer Safari. Le banc refait alors la page, jusqu'à 6 fois, en redémarrant
+l'iPhone simulé. Si une page n'est toujours pas lue, le travail `voiceover-ios` finit en rouge (« pages lues : 2 sur
+3 » à la fin de son étape « VoiceOver lit les pages »). Les résultats des pages lues sont gardés quand même, et le
+rapport dit quelle page manque (« Pas lue par : VoiceOver sur iPhone »). Pour refaire seulement l'iPhone, la même
+commande, avec `-f lecteurs=voiceover-ios`.
+
+Quand l'exécution est finie (même si `voiceover-ios` est rouge), faites les étapes 5 et 6, puis ouvrez le rapport à la
+page « fautes.html (page d'essai) ».
 Réponse attendue :
 - dans « Les titres, d'un lecteur à l'autre » : « Un titre de niveau 3 après le niveau 1 », avec « Saut de niveau : du
   niveau 1 au niveau 3 » ;
@@ -139,6 +147,11 @@ Le rapprochement est automatique : les textes sont comparés sans ponctuation, s
 lecteurs. C'est une piste, à vérifier dans les mots des lecteurs, cités tels quels. « Pas dans son relevé » veut dire que
 le lecteur ne l'a pas dit, ou que sa lecture s'est arrêtée avant (pied de page, nombre d'éléments).
 
+Sous le titre de chaque page, « Lue par » donne les lecteurs qui l'ont lue. « Pas lue par » : le lecteur a essayé, sans
+réussir (pour l'iPhone, aucun de ses essais n'a été retenu). « Pas dans les résultats de » : ce lecteur n'a rien rendu
+pour cette page, alors qu'il a lu d'autres pages (par exemple une machine en échec). Le résumé, en haut du rapport, le
+redit page par page.
+
 Le rapport contient ce que les lecteurs disent de vos pages : gardez-le où vous voulez, mais pas dans le dépôt public.
 
 Pour vérifier `cote_a_cote.py` lui-même : `python3 -m unittest discover -s tests`. Réponse attendue : « OK ».
@@ -156,6 +169,10 @@ Pour vérifier `cote_a_cote.py` lui-même : `python3 -m unittest discover -s tes
   minutes gratuites sont comptées, il se lance à part (voir `README.md`).
 - Les lecteurs d'écran de ces bancs parlent anglais, sauf VoiceOver sur iPhone, qui parle français : leurs mots à eux
   (« heading », « link ») ne disent rien de la langue de vos pages.
+- Un lien vide peut s'entendre comme s'il avait un nom : les lecteurs en tirent un de son adresse. Sur la page d'essai
+  `site_1.html`, pour un lien vide vers `https://example.com/modele`, JAWS dit « Link modele », NVDA « link, modele »,
+  VoiceOver sur Mac « link modele » et TalkBack « modele, link ». Le rapport ne compte pas ces liens parmi les « dits
+  sans nom » : le code de la page reste la référence.
 
 ## Licence
 
