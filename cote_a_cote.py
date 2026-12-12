@@ -135,6 +135,8 @@ def lire_lignes(chemin, lecteur):
             l, note = COUPEE.sub('', l), 'coupée à 64 caractères'
         if lecteur == 'talkback' and l.startswith('Double-tap'):
             continue
+        if lecteur == 'talkback' and l.startswith('No next'):
+            break  # bout de la page ; ensuite TalkBack passe à la barre de Chrome et repart en haut de la page
         sortie.append((l.replace('\t', ' ').strip(), note))
     return sortie
 
@@ -182,6 +184,18 @@ def charger(racine):
                 c = HEURE.sub('', NUMERO.sub('', l, count=1), count=1).split('\t')
                 if NUMERO.match(l) and len(c) == 1 and len(c[0]) >= 64 and not c[0].startswith('[erreur du banc'):
                     brutes += 1
+    # pages que VoiceOver sur iPhone n'a pas lues : « aucun » essai retenu dans retenus.txt (numéro, essai, adresse)
+    for r in sorted(Path(racine).rglob('retenus.txt')):
+        for l in r.read_text(encoding='utf-8', errors='replace').splitlines():
+            c = l.split('\t')
+            if len(c) < 3 or c[1] != 'aucun':
+                continue
+            essais = len({d.name for d in r.parent.glob(f'*/Test_{c[0]}_*') if d.is_dir()})
+            p = pages.setdefault(cle_page(c[2]), {'adresses': {}, 'rang': 999, 'lecteurs': {}})
+            p['rang'] = min(p['rang'], int(c[0]) if c[0].isdigit() else 999)
+            p.setdefault('demandees', set()).add(c[2])
+            p.setdefault('pas_lue', {})['voiceover-ios'] = (
+                'aucun essai retenu' + (f' sur {essais}' if essais else '') + ' : la page a été refaite, sans succès')
     if brutes:
         print(f'attention : {brutes} phrase(s) de VoiceOver sur iPhone de 64 caractères ou plus sans phrase entière'
               ' (relevé brut, sans le dossier complet/ ?) : elles peuvent être coupées', file=sys.stderr)
@@ -420,35 +434,60 @@ def rapport_lecteurs(page, out):
         out.append('')
 
 
+def lignes_lecture(p, presents):
+    """Les lignes « Lue par », « Pas lue par » et « Pas dans les résultats de » d'une page, et ce qui manque, en bref
+    pour le résumé. presents : les lecteurs qui ont au moins une page dans les résultats."""
+    lus = []
+    for l in ORDRE:
+        if l in p['lecteurs']:
+            m = p['lecteurs'][l]
+            lus.append(f'{LECTEURS[l]} ({len(m.get("parcours", []))} phrase(s) lue(s)'
+                       + (f', {len(titres_du_lecteur(l, m))} titre(s) à la touche H' if m.get('titres') else '')
+                       + (f', {len(m["tabulation"])} appui(s) sur Tab' if m.get('tabulation') else '') + ')')
+    lignes = [f'Lue par : {" ; ".join(lus) if lus else "aucun lecteur"}.\n']
+    pas_lue = p.get('pas_lue', {})
+    absents = [l for l in presents if l not in p['lecteurs'] and l not in pas_lue]
+    manque = []
+    if pas_lue:
+        lignes.append('Pas lue par : ' + ' ; '.join(f'{LECTEURS[l]} ({pas_lue[l]} ; voir le journal du banc)'
+                                                    for l in ORDRE if l in pas_lue) + '.\n')
+        manque.append(f'pas lue par {liste_noms(pas_lue)}')
+    if absents:
+        lignes.append(f'Pas dans les résultats de : {liste_noms(absents)}.\n')
+        manque.append(f'pas dans les résultats de {liste_noms(absents)}')
+    return lignes, ' ; '.join(manque)
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit('usage : python3 -I cote_a_cote.py <dossier des résultats déchiffrés> > rapport.md')
     pages = charger(sys.argv[1])
     if not pages:
         sys.exit(f'aucun relevé de banc trouvé dans {sys.argv[1]}')
+    presents = []
     for l in ORDRE:
         n = sum(1 for p in pages.values() if l in p['lecteurs'])
         if n:
+            presents.append(l)
             print(f'{LECTEURS[l]} : {n} page(s)', file=sys.stderr)
     ordre = sorted(pages, key=lambda k: (pages[k]['rang'], k))
     corps, resume = [], []
     for i, k in enumerate(ordre, 1):
         p = pages[k]
         corps.append(f'## {i}. {k}\n')
-        adresses = ' ; '.join(f'{a} ({liste_noms(ls)})' for a, ls in p['adresses'].items())
-        corps.append(f'Adresse(s) lue(s) : {adresses}.\n')
-        lus = []
-        for l in ORDRE:
-            if l in p['lecteurs']:
-                m = p['lecteurs'][l]
-                lus.append(f'{LECTEURS[l]} ({len(m.get("parcours", []))} phrase(s) lue(s)'
-                           + (f', {len(titres_du_lecteur(l, m))} titre(s) à la touche H' if m.get('titres') else '')
-                           + (f', {len(m["tabulation"])} appui(s) sur Tab' if m.get('tabulation') else '') + ')')
-        corps.append(f'Lue par : {" ; ".join(lus)}.\n')
-        d = rapport_titres(p, corps)
-        rapport_lecteurs(p, corps)
+        if p['adresses']:
+            adresses = ' ; '.join(f'{a} ({liste_noms(ls)})' for a, ls in p['adresses'].items())
+            corps.append(f'Adresse(s) lue(s) : {adresses}.\n')
+        else:  # page qu'aucun lecteur n'a lue
+            corps.append(f'Adresse demandée : {" ; ".join(sorted(p.get("demandees", [])))}.\n')
+        lignes, manque = lignes_lecture(p, presents)
+        corps.extend(lignes)
+        d = 0
+        if p['lecteurs']:
+            d = rapport_titres(p, corps)
+            rapport_lecteurs(p, corps)
         resume.append(f'- {i}. {k} : {len(p["lecteurs"])} lecteur(s), {d} titre(s) avec une différence entre lecteurs,'
-                      f' {p.get("sauts", 0)} saut(s) de niveau.')
+                      f' {p.get("sauts", 0)} saut(s) de niveau' + (f' ; {manque}' if manque else '') + '.')
     print('# Les lecteurs d\'écran côte à côte\n')
     print(f'Fait le {datetime.date.today().strftime("%d/%m/%Y")} par `cote_a_cote.py`, à partir de `{sys.argv[1]}`.'
           ' Pour chaque page : les titres, rapprochés d\'un lecteur à l\'autre, puis les mots de chaque lecteur. Le'

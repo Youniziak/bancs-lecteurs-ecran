@@ -41,7 +41,12 @@ def fabriquer(d):
         f'=== page 01_p : {p} ===', 'Web View', '=== geste 4 ===', 'Titre A  heading 1', 'Double-tap to activate',
         '=== geste 4 ===', 'Titre B, heading 2', 'Une image, graphic'])
     ios = 'banc-voiceover-ios-resultats-chiffres-1/sortie'
-    ecrire(d, f'{ios}/retenus.txt', [f'01\t2\t{p}', '02\t1\thttp://127.0.0.1:8765/fautes.html'])
+    # page 3 : VoiceOver sur iPhone n'en a retenu aucun essai (« aucun ») ; ses deux essais refaits ne comptent pas
+    ecrire(d, f'{ios}/retenus.txt', [f'01\t2\t{p}', '02\t1\thttp://127.0.0.1:8765/fautes.html',
+                                     '03\taucun\thttps://exemple.org/q'])
+    for k in (1, 2):
+        ecrire(d, f'{ios}/complet/Test_03_{k}/03_voiceover_ios_complet.txt', [
+            '=== voiceover-ios : https://exemple.org/q : élément suivant ===', f'1\t{H}\tBesoin d’aide ? En-tête'])
     ecrire(d, f'{ios}/complet/Test_01_2/01_voiceover_ios_complet.txt', [
         f'=== voiceover-ios : {p} : élément suivant (balayage vers la droite), 60 fois au plus ===',
         f'1\t{H}\tTitre Niveau d’en-tête 1', f'2\t{H}\tA Niveau d’en-tête 1',
@@ -239,6 +244,29 @@ class EssaisCoteACote(unittest.TestCase):
         # un vrai titre qui revient plus loin, sans le second : gardé
         lus2 = [('A, heading 1', ''), ('B, heading 2', ''), ('C, heading 2', ''), ('A, heading 2', ''), ('D, heading 2', '')]
         self.assertEqual(len(cac.titres_du_lecteur('talkback', {'parcours': lus2})), 5)
+
+    def test_page_pas_lue_par_l_iphone(self):
+        # exécution 49003027976 : VoiceOver sur iPhone n'a lu une page d'essai à aucun de ses 6 essais
+        page = self.pages['https://exemple.org/q']
+        self.assertNotIn('voiceover-ios', page['lecteurs'])  # les essais refaits, pas retenus, ne sont pas lus
+        self.assertEqual(page['pas_lue'], {'voiceover-ios': 'aucun essai retenu sur 2 : la page a été refaite, sans succès'})
+        presents = [l for l in cac.ORDRE if any(l in x['lecteurs'] for x in self.pages.values())]
+        lignes, manque = cac.lignes_lecture(page, presents)
+        texte = '\n'.join(lignes)
+        self.assertIn('Pas lue par : VoiceOver sur iPhone (aucun essai retenu sur 2', texte)
+        self.assertIn('Pas dans les résultats de : VoiceOver sur Mac.', texte)
+        self.assertEqual(manque, 'pas lue par VoiceOver sur iPhone ; pas dans les résultats de VoiceOver sur Mac')
+        self.assertEqual(cac.lignes_lecture(self.pages['https://exemple.org/p'], presents)[1], '')  # lue par les cinq
+
+    def test_talkback_s_arrete_au_bout_de_la_page(self):
+        # exécution 49003027976 : sur une page courte, TalkBack dit « No next », passe à la barre de Chrome, puis relit
+        with tempfile.TemporaryDirectory() as d:
+            ecrire(d, 'sortie/07_u/talkback.txt', [
+                '=== page 07_u : https://exemple.org/u ===', 'Web View', 'Accueil, link', 'Une image, graphic',
+                'Fin de la page.', 'No next Default', 'No next Default', 'Home, Button', 'exemple.org/u, Edit box',
+                'Accueil, link', 'Une image, graphic'])
+            lus = cac.lire_lignes(Path(d) / 'sortie/07_u/talkback.txt', 'talkback')
+        self.assertEqual([t for t, _ in lus], ['Web View', 'Accueil, link', 'Une image, graphic', 'Fin de la page.'])
 
     def test_cas_d_un_vrai_site_sans_fausse_difference(self):
         page = self.pages['https://exemple.org/q']

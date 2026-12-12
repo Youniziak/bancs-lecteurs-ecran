@@ -139,6 +139,9 @@ if [ -n "$LISTE" ]; then
       geste $SUIVANT; sleep "$ATTENTE_GESTE"
       p=$(phrase_recente)
       if [ -n "$FIN" ] && printf '%s\n' "$p" | grep -q -E "$FIN"; then etape "arrêt du banc : début du pied de page"; break; fi
+      # Bout de la page : TalkBack n'a plus d'élément. Sans arrêt, il passe à la barre de Chrome et relit la page jusqu'au
+      # dernier geste (exécution 49003027976 : pages d'essai relues une douzaine de fois, 200 gestes, 40 minutes).
+      case "$p" in "No next"*) etape "arrêt du banc : TalkBack dit « No next », bout de la page"; break;; esac
       if [ "$p" = "$avant" ]; then pareil=$((pareil + 1)); else pareil=0; fi; avant="$p"
       if [ "$pareil" -ge 4 ]; then etape "arrêt du banc : la même phrase revient, bout de la page"; break; fi
       [ $((i % 40)) -eq 0 ] && capture "${nom}_element_$i"
