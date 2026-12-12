@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page d'essai du test de chaos</title>
+<style>
+  .cache { display: none; }
+  .petit-ecran { display: none; }
+  @media (max-width: 600px) { .petit-ecran { display: block; } }
+</style>
+</head>
+<body>
+<!-- Une phrase témoin par perturbation du banc (PERTURBATION dans tests/lire.js) :
+     - sansjs : « Texte ajouté par le script » ne doit pas être lu ;
+     - services : « Texte ajouté grâce à un service extérieur » ne doit pas être lu (jQuery vient de jsDelivr) ;
+     - sanscss : « Texte caché par la mise en forme » doit être lu ;
+     - etroit : « Texte affiché seulement sur un petit écran » doit être lu.
+     Sans perturbation : les deux premiers sont lus, les deux derniers non. -->
+<main>
+  <h1>Page d'essai du test de chaos</h1>
+  <p>Texte écrit dans la page.</p>
+  <p id="par-script"></p>
+  <p id="par-service"></p>
+  <div class="cache">Texte caché par la mise en forme.</div>
+  <p class="petit-ecran">Texte affiché seulement sur un petit écran.</p>
+  <p>Fin de la page d'essai.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script>
+  document.getElementById('par-script').textContent = 'Texte ajouté par le script.';
+  if (window.jQuery) document.getElementById('par-service').textContent = 'Texte ajouté grâce à un service extérieur.';
+</script>
+</body>
+</html>

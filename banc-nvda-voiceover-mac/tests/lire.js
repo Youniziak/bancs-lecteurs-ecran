@@ -11,6 +11,12 @@
 // FIN_TAB : pareil pour la tabulation (le premier lien du pied de page). Le parcours s'arrête aussi quand la même phrase
 // revient cinq fois de suite (bout de la page), la tabulation quand une même suite d'annonces se répète.
 // MODES : parcours, titres, tabulation (par défaut les trois), pour ne relire qu'une façon.
+// PERTURBATION (test de chaos) : lire la page quand les choses vont mal. services : les services d'autres sites ne
+// répondent pas (tout ce qui ne vient pas du site lui-même ; SITE_PROPRE : des sites à laisser passer, séparés par des
+// virgules ; BLOQUER : ne couper que ces sites-là) ; sansjs : sans JavaScript (réglé dans playwright.config.js) ;
+// sanscss : sans feuilles de style ; etroit : fenêtre de 320 pixels de large ; lente : connexion lente, 400 kbit/s et
+// 400 ms (Chrome seulement, donc NVDA). La perturbation reste dans le navigateur du banc. Chaque relevé le dit, à la fin
+// (ligne « === perturbation : … === »).
 // Tout ce qui est dit est gardé dans sortie/ (ou sortie/<numéro>_<page>/ avec une liste) : <lecteur>_parcours.txt,
 // <lecteur>_titres.txt, <lecteur>_tabulation.txt, <lecteur>_journal.json (le journal complet), des captures de la page,
 // et, avec une liste, sortie/<lecteur>_index.tsv (une ligne par page : lignes lues, durée, erreur).
@@ -36,6 +42,38 @@ const LOTS = parseInt(process.env.LOTS || '1', 10);
 const MODES = (process.env.MODES || 'parcours,titres,tabulation').split(',').map(m => m.trim());
 // CAPTURES=0 : pas de captures d'écran (sur un site entier, elles remplissent le stockage de GitHub ; le texte suffit)
 const CAPTURES = (process.env.CAPTURES || '1') !== '0';
+const PERTURBATIONS = ['services', 'sansjs', 'sanscss', 'etroit', 'lente'];
+const PERTURBATION = process.env.PERTURBATION || '';
+if (PERTURBATION && !PERTURBATIONS.includes(PERTURBATION)) throw new Error(`PERTURBATION inconnue : ${PERTURBATION} (au choix : ${PERTURBATIONS.join(', ')})`);
+const SITE_PROPRE = (process.env.SITE_PROPRE || '').split(',').map(s => s.trim()).filter(Boolean);
+const BLOQUER = (process.env.BLOQUER || '').split(',').map(s => s.trim()).filter(Boolean);
+let hoteCible = '';            // le site de la page en cours (services : tout autre site est coupé)
+let noteLente = '';            // lente : ce qui a été réglé, ou pourquoi ça n'a pas pu l'être
+const marquePerturbation = () => PERTURBATION ? [`=== perturbation : ${PERTURBATION}${
+  PERTURBATION === 'services' ? ` (services d'autres sites coupés${SITE_PROPRE.length ? ', sauf ' + SITE_PROPRE.join(', ') : ''}${BLOQUER.length ? ' ; seulement ' + BLOQUER.join(', ') : ''})` : ''}${
+  PERTURBATION === 'lente' ? ' (' + noteLente + ')' : ''} ===`] : [];
+
+// Une fois, avant la première page : la perturbation qui tient pour toute la lecture
+async function perturber(page) {
+  if (PERTURBATION === 'services') {
+    await page.route('**/*', route => {
+      let h = ''; try { h = new URL(route.request().url()).host; } catch (e) { /* adresse sans site */ }
+      const coupe = h && h !== hoteCible && !SITE_PROPRE.includes(h) && (!BLOQUER.length || BLOQUER.includes(h));
+      return coupe ? route.abort('connectionfailed') : route.continue();
+    });
+  }
+  if (PERTURBATION === 'etroit') await page.setViewportSize({ width: 320, height: 700 });
+  if (PERTURBATION === 'lente') {
+    page.setDefaultNavigationTimeout(180000);
+    try {
+      const cdp = await page.context().newCDPSession(page);
+      await cdp.send('Network.enable');
+      await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 400, downloadThroughput: 50000, uploadThroughput: 50000 });
+      noteLente = '400 kbit/s, 400 ms';
+    } catch (e) { noteLente = 'pas possible avec ce navigateur : ' + String(e).slice(0, 80); }
+  }
+}
+
 // Tab qui sort de la page vers la barre du navigateur : la page est finie
 const SORTIE_DE_PAGE = /address and search bar|barre d'adresse|tool ?bar|google chrome/i;
 
@@ -69,8 +107,11 @@ const FENETRE_GENANTE = /quick note|gestion du consentement|personnalisez vos op
 // Ouvre la page et place le lecteur au début. Rend l'adresse où est arrivé le navigateur (après une éventuelle
 // redirection), pour vérifier à la fin que la lecture n'a pas changé de page (voir verif_page.js).
 async function ouvre(page, lecteur, cible) {
+  try { hoteCible = new URL(cible.adresse).host; } catch (e) { hoteCible = ''; }
   for (let essai = 1; ; essai++) {
+    const t0 = Date.now();
     await page.goto(cible.adresse, { waitUntil: 'load' });
+    cible.chargement = Math.round((Date.now() - t0) / 1000);
     await page.waitForTimeout(4000);
     // La fenêtre des cookies du site d'Okeenea (Axeptio) est refusée par le navigateur, pas par le lecteur d'écran :
     // elle a été lue à part, sur la page d'accueil. Le choix est gardé pour les pages suivantes.
@@ -87,6 +128,11 @@ async function ouvre(page, lecteur, cible) {
         break;
       }
       if (fois < fois_max - 1) await page.waitForTimeout(2500);
+    }
+    if (PERTURBATION === 'sanscss') {
+      // comme « désactiver les styles » des outils d'audit : feuilles de style et styles écrits dans les balises
+      await page.evaluate(() => { for (const s of document.styleSheets) { try { s.disabled = true; } catch (e) { /* rien */ } } for (const e of document.querySelectorAll('[style]')) e.removeAttribute('style'); }).catch(() => {});
+      await page.waitForTimeout(800);
     }
     const attendue = page.url();
     // Avec NVDA, navigateToWebContent() de @guidepup/playwright 0.21.0 recopie deux fois l'ancien journal dans le
@@ -136,6 +182,8 @@ async function parcours(page, lecteur, nom, cible) {
     }
   }
   pageChangee(page, attendue, lignes);
+  lignes.push(...marquePerturbation());
+  if (PERTURBATION === 'lente') lignes.push(`=== page chargée en ${cible.chargement} s ===`);
   ecrit(cible.dossier, `${nom}_parcours.txt`, lignes);
   return lignes.length - 2;
 }
@@ -154,6 +202,8 @@ async function titres(page, lecteur, nom, cible) {
     if (pareil >= 2) break;
   }
   pageChangee(page, attendue, lignes);
+  lignes.push(...marquePerturbation());
+  if (PERTURBATION === 'lente') lignes.push(`=== page chargée en ${cible.chargement} s ===`);
   if (!contientTitre1(lignes, h1)) {
     lignes.push(`=== attention : le titre de niveau 1 de la page, « ${h1.slice(0, 80)} », n'est pas dans cette liste : elle vient peut-être d'une autre page ===`);
   }
@@ -193,6 +243,8 @@ async function tabulation(page, lecteur, nom, cible) {
     }
   }
   pageChangee(page, attendue, lignes);
+  lignes.push(...marquePerturbation());
+  if (PERTURBATION === 'lente') lignes.push(`=== page chargée en ${cible.chargement} s ===`);
   ecrit(cible.dossier, `${nom}_tabulation.txt`, lignes);
   return lignes.length - 1;
 }
@@ -200,6 +252,7 @@ async function tabulation(page, lecteur, nom, cible) {
 // Lit chaque page de la liste (ou la seule page), et garde le journal de ce qui a été dit pour chacune.
 async function lireTout(page, lecteur, nom) {
   const cibles = pages();
+  await perturber(page);
   const index = path.join(SORTIE, `${nom}_index.tsv`);
   if (LISTE) fs.writeFileSync(index, 'page\tadresse\tparcours\ttitres\ttabulation\tsecondes\terreur\n');
   for (const cible of cibles) {

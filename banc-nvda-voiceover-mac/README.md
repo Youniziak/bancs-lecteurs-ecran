@@ -44,6 +44,32 @@ Réponse attendue : comme plus haut, avec « voiceover (1) » et « voiceover (2
 
 À chaque envoi sur main qui touche le banc, le banc lit `listes/essai.txt` : la page aux fautes posées exprès, puis `demo/site_1.html` et `demo/site_2.html`, faites comme les pages du site d'Okeenea (tout dans `main`, pied de page qui commence par « NOTRE SOCIÉTÉ » ou « OUR COMPANY »). Chacune a ses fautes ; le lien sans nom placé après le début du pied de page ne doit pas être lu.
 
+## Test de chaos : lire quand les choses vont mal
+
+L'entrée `perturbation` fait lire les pages dans de mauvaises conditions, toujours dans le navigateur du banc (le
+serveur du site voit des visites ordinaires) :
+
+- `services` : les services d'autres sites ne répondent pas (tout ce qui ne vient pas du site lui-même). `site_propre` :
+  des sites à laisser passer, séparés par des virgules (par exemple l'hébergement du site, `cdn.prod.website-files.com`
+  pour un site Webflow) ; `bloquer` : ne couper que ces sites-là.
+- `sansjs` : sans JavaScript.
+- `sanscss` : sans feuilles de style (le contenu caché par la mise en forme devient lisible).
+- `etroit` : fenêtre de 320 pixels de large (la mise en page des téléphones).
+- `lente` : connexion lente, 400 kbit/s et 400 ms. Seulement avec Chrome, donc NVDA ; sur une vraie adresse (une page
+  ouverte depuis le disque ne passe pas par le réseau). Le relevé dit en combien de secondes la page s'est chargée.
+
+Chaque relevé finit par une ligne `=== perturbation : … ===`. D'abord la page d'essai, qui a une phrase témoin par
+perturbation (`demo/chaos.html`, liste `listes/chaos.txt`) :
+
+```
+gh workflow run banc-nvda-voiceover-mac.yml --repo <compte>/bancs-lecteurs-ecran -f liste=listes/chaos.txt -f perturbation=sansjs
+```
+
+Réponse attendue, dans les mots des deux lecteurs : sans perturbation, « Texte ajouté par le script » et « Texte ajouté
+grâce à un service extérieur » sont lus, « Texte caché par la mise en forme » et « Texte affiché seulement sur un petit
+écran » ne le sont pas ; `sansjs` enlève la première phrase, `services` la deuxième (sa bibliothèque vient de
+jsDelivr) ; `sanscss` fait lire la troisième, `etroit` la quatrième.
+
 ## Ce qu'on peut affirmer
 
 Les phrases que le lecteur d'écran a produites, dans l'ordre. Pas le ressenti d'une personne aveugle, ni la voix exacte. NVDA et VoiceOver tournent en anglais : leurs mots à eux (« button », « heading ») sont en anglais, le texte de la page reste en français.
@@ -86,3 +112,4 @@ Relectures du 11 décembre, avec ces corrections : 10 pages, aucune fenêtre, to
 ## Historique
 
 - 12 décembre 2026 : rassemblé dans le dépôt public, résultats chiffrés (clé publique du dépôt) ; liste `listes/okeenea_audit_ara.txt`, les 10 pages d'un audit RGAA.
+- 12 décembre 2026, le soir : test de chaos (entrée `perturbation`), page d'essai `demo/chaos.html`.

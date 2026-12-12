@@ -51,6 +51,18 @@ on:
         description: "Captures d'écran pendant la lecture : 1 (oui) ou 0 (non, pour un site entier)"
         required: false
         default: "1"
+      perturbation:
+        description: "Test de chaos : services, sansjs, sanscss, etroit ou lente (vide : lecture normale)"
+        required: false
+        default: ""
+      site_propre:
+        description: "Perturbation services : sites à laisser passer, séparés par des virgules (par exemple l'hébergement du site)"
+        required: false
+        default: ""
+      bloquer:
+        description: "Perturbation services : ne couper que ces sites-là, séparés par des virgules (vide : tous les autres sites)"
+        required: false
+        default: ""
   # Appelé par tous-les-lecteurs.yml (une seule commande pour tous les lecteurs), avec les mêmes entrées
   workflow_call:
     inputs:
@@ -104,6 +116,21 @@ on:
         type: string
         required: false
         default: "1"
+      perturbation:
+        description: "Test de chaos : services, sansjs, sanscss, etroit ou lente (vide : lecture normale)"
+        type: string
+        required: false
+        default: ""
+      site_propre:
+        description: "Perturbation services : sites à laisser passer, séparés par des virgules"
+        type: string
+        required: false
+        default: ""
+      bloquer:
+        description: "Perturbation services : ne couper que ces sites-là, séparés par des virgules"
+        type: string
+        required: false
+        default: ""
 
 jobs:
   nvda:
@@ -138,6 +165,9 @@ jobs:
           FIN_TAB: ${{ github.event_name == 'push' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
           MODES: ${{ inputs.modes || 'parcours,titres,tabulation' }}
           CAPTURES: ${{ inputs.captures || '1' }}
+          PERTURBATION: ${{ inputs.perturbation }}
+          SITE_PROPRE: ${{ inputs.site_propre }}
+          BLOQUER: ${{ inputs.bloquer }}
           LOT: ${{ strategy.job-index }}
           LOTS: ${{ strategy.job-total }}
         run: npx playwright test --project=nvda
@@ -208,6 +238,9 @@ jobs:
           FIN_TAB: ${{ github.event_name == 'push' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
           MODES: ${{ inputs.modes || 'parcours,titres,tabulation' }}
           CAPTURES: ${{ inputs.captures || '1' }}
+          PERTURBATION: ${{ inputs.perturbation }}
+          SITE_PROPRE: ${{ inputs.site_propre }}
+          BLOQUER: ${{ inputs.bloquer }}
           LOT: ${{ strategy.job-index }}
           LOTS: ${{ strategy.job-total }}
         run: npx playwright test --project=voiceover

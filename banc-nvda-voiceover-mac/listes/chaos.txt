@@ -1,0 +1,2 @@
+# Liste du test de chaos : la page d'essai aux phrases témoins, une par perturbation (voir demo/chaos.html).
+chaos.html
