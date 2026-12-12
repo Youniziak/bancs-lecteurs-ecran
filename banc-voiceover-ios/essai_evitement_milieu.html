@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai du banc : lien caché à gauche, au milieu</title>
+<style>
+  body { font: 18px sans-serif; margin: 24px; }
+  .gauche { position: absolute; left: -9999px; top: 0; }
+  .decoupe { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+             clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); white-space: nowrap; }
+  .haut { position: absolute; left: 0; top: -100px; }
+  .gauche:focus, .decoupe:focus, .haut:focus { position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; }
+</style>
+</head>
+<body>
+<!--
+  Pourquoi cette page (12 décembre 2026) : sur la déclaration d'accessibilité d'okeenea.com, VoiceOver d'iOS (iPhone
+  simulé, exécution 48951648018) n'a pas lu le lien « Aller au contenu », caché par position: absolute ; left: -9999px.
+  Sur le webzine, un lien caché par découpe (clip, 1 pixel) était lu en premier. Le défaut vient-il du site, de VoiceOver,
+  ou du banc (sa façon de remonter en haut de la page) ? Chaque page pose une seule façon de cacher le lien.
+  Les lettres A, B, C… disent l'ordre attendu : une lettre absente de la lecture est un élément sauté.
+-->
+<p><a href="#rien">A, lien visible</a></p>
+<a class="gauche" href="#contenu">B, lien caché à gauche, au milieu</a>
+<p><a href="#rien">C, lien visible</a></p>
+<main id="contenu" tabindex="-1">
+<h1>D, titre de la page</h1>
+<p>E, fin du texte.</p>
+</main>
+</body>
+</html>

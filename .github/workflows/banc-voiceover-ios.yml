@@ -94,6 +94,7 @@ jobs:
           cp banc-voiceover-ios/essai_cookies.html demo/cookies.html
           # La page des champs obligatoires (12 décembre) : la même que sur le vrai iPhone, pour comparer.
           cp banc-voiceover-ios/essai_formulaire.html demo/formulaire.html
+          cp banc-voiceover-ios/essai_evitement_*.html demo/
           cd demo
           nohup python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/serveur_pages.log" 2>&1 &
           for i in $(seq 1 15); do curl -sf --max-time 3 http://127.0.0.1:8765/fautes.html > /dev/null && break; sleep 1; done
