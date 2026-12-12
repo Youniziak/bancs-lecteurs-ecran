@@ -21,8 +21,8 @@ Pour le simulateur, l'équipe d'Apple a seulement dit, aux questions-réponses d
 2. XcodeGen (licence MIT) fabrique un petit projet Xcode : une application vide, et le test
    `UITests/LireVoiceOverTests.swift`.
 3. Un iPhone simulé démarre, avec le dernier iOS installé (`simulateur.py`).
-4. Les pages d'essai (`demo/`, avec des fautes posées exprès, et `essai_cookies.html`, un bandeau de cookies posé
-   exprès) sont servies sur la machine.
+4. Les pages d'essai (`demo/`, avec des fautes posées exprès, `essai_cookies.html`, un bandeau de cookies posé
+   exprès, et `essai_formulaire.html`, sept champs obligatoires ou non) sont servies sur la machine.
 5. Le test ouvre chaque page dans Safari, refuse les cookies (le test touche « Non merci », pas VoiceOver, comme sur le
    Mac), rouvre la page, remonte en haut, et fait jusqu'à `PAS` balayages vers la droite, ou s'arrête au début du pied
    de page (`fin`). Chaque phrase est gardée, avec son heure et une capture d'écran.
@@ -54,10 +54,57 @@ Les résultats sont dans un artefact chiffré par machine, `banc-voiceover-ios-r
 `retenus.txt` (l'essai gardé pour chaque page), les journaux de xcodebuild, `pieces/` (un texte et une capture par page
 et par essai), et `complet/` (les relevés où les phrases coupées sont complétées par le journal de VoiceOver).
 
+## Sur un vrai iPhone, chez BrowserStack (essai)
+
+Le simulateur n'est pas un vrai iPhone. `banc-voiceover-ios-browserstack.yml` lance le même test sur un vrai iPhone en
+iOS 27, chez BrowserStack (App Automate, tests XCUITest). On ne se sert pas du VoiceOver payant de BrowserStack : c'est
+l'outil d'Apple, dans notre test, qui pilote VoiceOver, comme dans le simulateur.
+
+1. La machine macOS de GitHub fabrique l'application vide et le test pour un vrai iPhone, sans les signer. BrowserStack
+   les signe avec son propre profil.
+2. Chez BrowserStack, xcodebuild ne passe pas les variables `TEST_RUNNER_`. Le workflow écrit donc les réglages
+   (adresses, `PAS`, `FIN`) dans `UITests/banc_config.json`, rangé dans le test avant sa fabrication. Le test le lit
+   quand `ADRESSES` manque.
+3. Les pages d'essai sont servies sur la machine de GitHub. L'iPhone les joint par le tunnel « BrowserStack Local », à
+   l'adresse `bs-local.com:8765` (sur iOS, `localhost` ne passe pas par le tunnel).
+4. `browserstack.py` envoie l'application et le test, lance la lecture, attend la fin, puis rapatrie le paquet de
+   résultats (`.xcresult`, avec les relevés et les captures) et les journaux. Si le paquet manque,
+   `browserstack.py releves` tire les relevés des lignes `BANC-VO` du journal d'exécution.
+5. Tout est chiffré comme pour le simulateur, dans l'artefact `banc-voiceover-ios-browserstack-resultats-chiffres`.
+
+Il se lance seulement à la main : le plan gratuit donne 100 minutes d'iPhone. Il faut les secrets
+`BROWSERSTACK_USERNAME` et `BROWSERSTACK_ACCESS_KEY` dans le dépôt, mis par Kévin. Ils ne sont jamais écrits dans le
+journal. `browserstack.py` ne les envoie qu'à l'API de BrowserStack, jamais au serveur d'une redirection.
+
+```
+gh workflow run banc-voiceover-ios-browserstack.yml --repo Youniziak/bancs-lecteurs-ecran
+```
+
+Sans réglage, il lit la page d'essai des fautes, la page des champs obligatoires, puis la page de la newsletter du
+webzine. Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.
+
+Essai de `browserstack.py` sans BrowserStack, avec un faux serveur sur la machine :
+
+```
+python3 -I essai_browserstack.py
+```
+
+Dernière ligne attendue : « essai de browserstack.py : 10 sur 10 ».
+
+Ce qui n'est pas sûr (une piste n'est pas un résultat) :
+
+- BrowserStack peut refuser une application qui n'est pas signée.
+- Safari, ou VoiceOver, peuvent être bloqués sur leurs iPhone.
+- Le journal de VoiceOver (ses demandes de parole) ne sort pas de leurs iPhone : leurs journaux ne gardent que ceux de
+  l'application. Une phrase coupée à 64 caractères reste donc coupée. Le projet vofocus signale cette coupure sur un
+  vrai iPhone, en iOS 27.2.1 et 27.3.
+- L'iPhone peut rester en anglais malgré la langue demandée.
+
 ## Limites
 
 - Seul le balayage vers la droite est piloté : pas de rotor (titres, liens), pas de double-tape.
-- iOS simulé, pas un vrai iPhone : la voix n'est pas écoutée, les gestes ne sont pas faits avec un doigt.
+- Le plus souvent un iOS simulé. Même sur le vrai iPhone de BrowserStack, la voix n'est pas écoutée et les gestes ne
+  sont pas faits avec un doigt : le banc relève le texte que VoiceOver dit.
 
 ## Historique
 
@@ -243,3 +290,13 @@ Apple.
   compléter les erreurs du banc (« [erreur du banc … ] »). Or VoiceOver peut dire une telle phrase (« [INFOGRAPHIC],
   article NEVER MISS THE LATEST NEWS ABOUT THE SMAR », coupée). Il ne saute plus que les erreurs du banc. Essayé ici :
   cette phrase est complétée, une erreur du banc ne l'est pas ; l'ancienne version ne complétait pas la phrase.
+- Version 1.7, essai : le banc sur un vrai iPhone, chez BrowserStack (App Automate), avec leur plan gratuit (100
+  minutes, sans carte bancaire). Nouveaux : `banc-voiceover-ios-browserstack.yml` (seulement à la main),
+  `browserstack.py` (bibliothèque standard de Python), `essai_browserstack.py`, et la page d'essai
+  `essai_formulaire.html` : sept champs, de A à G, pour la piste de WebKit sur « Données non valides » (voir le
+  commentaire de la page). Le test lit ses réglages dans `banc_config.json` quand xcodebuild ne les passe pas. La page
+  des champs obligatoires est aussi lue dans le simulateur, à chaque envoi : on pourra comparer.
+  Essayé ici, avec un faux serveur : 10 contrôles sur 10. Fautes posées exprès, et trouvées : les identifiants écrits
+  en clair et le champ du fichier mal nommé (7 sur 9, avec la première version de l'essai) ; les identifiants renvoyés
+  au serveur d'une redirection, ce que ferait la bibliothèque standard de Python seule (8 sur 10). Le chiffrement du
+  nouveau workflow, joué ici, se déchiffre avec `dechiffrer.sh`. Pas encore essayé chez BrowserStack.

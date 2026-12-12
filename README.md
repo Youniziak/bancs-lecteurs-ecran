@@ -4,14 +4,16 @@ Ces bancs font lire des pages web par de vrais lecteurs d'écran, sur les machin
 ce que les lecteurs d'écran disent. On ne devine pas ce qu'un lecteur d'écran dirait : on l'écoute.
 
 - `banc-jaws/` : JAWS 2026, sur Windows, avec Chrome.
-- `banc-voiceover-ios/` : VoiceOver d'iOS, dans Safari, sur un iPhone simulé (Xcode 27).
+- `banc-voiceover-ios/` : VoiceOver d'iOS, dans Safari, sur un iPhone simulé (Xcode 27). En essai : le même test
+  sur un vrai iPhone, chez BrowserStack.
 
 ## Les règles
 
 - On ne modifie pas les lecteurs d'écran. On passe par ce qu'ils offrent eux-mêmes : les voix de Windows pour JAWS,
   l'interface de test d'Apple pour VoiceOver.
 - On respecte leurs licences et leurs limites. JAWS tourne en mode de démonstration : 40 minutes par machine, sans
-  jamais contourner cette limite.
+  jamais contourner cette limite. Le vrai iPhone de BrowserStack passe par leur plan gratuit (100 minutes) : ce banc
+  ne se lance qu'à la main.
 - Une piste n'est pas un résultat. Chaque banc lit d'abord des pages avec des fautes posées exprès (`demo/`). Tant
   qu'il ne les fait pas entendre, on ne croit pas ce qu'il dit des autres pages.
 - Les pages lues sont des pages web publiques (listes dans `listes/`).
@@ -39,11 +41,13 @@ Chaque envoi sur `main` qui touche un banc le lance sur ses pages d'essai. À la
 ```
 gh workflow run banc-jaws.yml --repo Youniziak/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
 gh workflow run banc-voiceover-ios.yml --repo Youniziak/bancs-lecteurs-ecran -f adresses='https://…|https://…'
+gh workflow run banc-voiceover-ios-browserstack.yml --repo Youniziak/bancs-lecteurs-ecran
 ```
 
 Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`.
 
-Les machines ordinaires de GitHub sont gratuites pour un dépôt public.
+Les machines ordinaires de GitHub sont gratuites pour un dépôt public. Les minutes d'iPhone de BrowserStack sont
+comptées.
 
 ## Licence
 

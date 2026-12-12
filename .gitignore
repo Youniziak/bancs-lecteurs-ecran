@@ -4,3 +4,7 @@ banc-voiceover-ios/BancVO.xcodeproj/
 banc-voiceover-ios/sortie/
 __pycache__/
 banc-voiceover-ios/construction/
+banc-voiceover-ios/UITests/banc_config.json
+banc-voiceover-ios/browserstack/
+banc-voiceover-ios/construction_iphone/
+banc-voiceover-ios/construction_iphone.log

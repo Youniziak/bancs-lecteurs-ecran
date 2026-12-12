@@ -1,0 +1,188 @@
+# Banc VoiceOver sur un vrai iPhone, chez BrowserStack (App Automate). La machine macOS de GitHub fabrique le test du
+# banc pour un iPhone ; BrowserStack le lance sur un de ses iPhone en iOS 27 ; le banc rapatrie ce que dit VoiceOver.
+# VoiceOver n'est pas modifié : c'est l'outil d'Apple (XCUIVoiceOverService), dans notre test, qui le pilote, comme
+# dans le simulateur. On ne se sert pas du VoiceOver payant de BrowserStack.
+# Seulement à la main, chaque minute compte (plan gratuit : 100 minutes) :
+#   gh workflow run banc-voiceover-ios-browserstack.yml
+#   gh workflow run banc-voiceover-ios-browserstack.yml -f adresses='https://…|https://…' -f appareil='iPhone 16-27'
+# Secrets du dépôt, mis par Kévin : BROWSERSTACK_USERNAME et BROWSERSTACK_ACCESS_KEY. Ils ne sont jamais écrits.
+# Les pages d'essai du banc sont servies sur la machine de GitHub ; l'iPhone les joint par le tunnel « BrowserStack
+# Local », à l'adresse bs-local.com (sur iOS, localhost n'est pas renvoyé dans le tunnel).
+# Les résultats sont chiffrés comme ceux du banc du simulateur (cle_publique_resultats.pem, dechiffrer.sh).
+name: banc-voiceover-ios-browserstack
+
+on:
+  workflow_dispatch:
+    inputs:
+      adresses:
+        description: "Pages à lire, séparées par | (vide : la page d'essai, la page des champs obligatoires, la page de la newsletter du webzine)"
+        required: false
+        default: ""
+      appareil:
+        description: "iPhone de BrowserStack, « modèle-version d'iOS », dans leur liste d'App Automate (iOS 27 au moins)"
+        required: false
+        default: "iPhone 16-27"
+      pas:
+        description: "Balayages vers la droite au plus, par page"
+        required: false
+        default: "120"
+      fin:
+        description: "Début du pied de page, expression régulière : la lecture s'y arrête"
+        required: false
+        default: "on vous répond|blog published by"
+      langue:
+        description: "Langue demandée à BrowserStack (paramètre language)"
+        required: false
+        default: "fr"
+      locale:
+        description: "Réglages régionaux demandés à BrowserStack (paramètre locale)"
+        required: false
+        default: "fr_FR"
+
+permissions:
+  contents: read
+
+# Une lecture à la fois : le plan gratuit a peu de minutes.
+concurrency:
+  group: banc-voiceover-ios-browserstack
+  cancel-in-progress: false
+
+jobs:
+  vrai-iphone:
+    runs-on: xcode-27
+    timeout-minutes: 75
+    env:
+      BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+      BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Les secrets sont-ils là ? (sans les écrire)
+        run: |
+          if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
+            echo "secrets BROWSERSTACK_USERNAME et BROWSERSTACK_ACCESS_KEY absents du dépôt"
+            exit 1
+          fi
+          echo "secrets présents"
+      - name: Machine et Xcode
+        run: |
+          sw_vers
+          xcodebuild -version
+          uname -m
+      - name: Réglages de la lecture, rangés dans le test
+        working-directory: banc-voiceover-ios
+        env:
+          ADRESSES: ${{ inputs.adresses }}
+          PAS: ${{ inputs.pas }}
+          FIN: ${{ inputs.fin }}
+        run: |
+          python3 -I - <<'FIN_PY'
+          import json, os
+          adresses = os.environ.get("ADRESSES") or ("http://bs-local.com:8765/fautes.html|http://bs-local.com:8765/formulaire.html"
+                                                    "|https://webzine.okeenea.com/inscription-newsletter/")
+          pages = [a.strip() for a in adresses.split("|") if a.strip()]
+          reglages = {"ADRESSES": "|".join(pages), "PAS": os.environ.get("PAS") or "120", "FIN": os.environ.get("FIN", ""), "NUMERO": "1"}
+          with open("UITests/banc_config.json", "w", encoding="utf-8") as f:
+              json.dump(reglages, f, ensure_ascii=False)
+          # Le journal public ne montre ce que dit VoiceOver que si toutes les pages sont des pages d'essai du banc.
+          montrer = "1" if all(p.startswith("http://bs-local.com:8765/") for p in pages) else "0"
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as f:
+              f.write(f"MONTRER={montrer}\n")
+          print(f"pages à lire : {len(pages)} ; relevés montrés dans le journal : {montrer}")
+          FIN_PY
+      - name: XcodeGen
+        run: brew install xcodegen
+      - name: Générer le projet Xcode
+        working-directory: banc-voiceover-ios
+        run: xcodegen generate
+      - name: Fabriquer l'application et le test pour un vrai iPhone (sans signature ; BrowserStack les signe)
+        working-directory: banc-voiceover-ios
+        run: |
+          xcodebuild build-for-testing -project BancVO.xcodeproj -scheme BancVO -sdk iphoneos \
+            -destination 'generic/platform=iOS' -derivedDataPath construction_iphone \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" > construction_iphone.log 2>&1 \
+            || { tail -80 construction_iphone.log; exit 1; }
+          P=construction_iphone/Build/Products/Debug-iphoneos
+          ls "$P"
+          # Le fichier des réglages doit être dans le test : sinon le test n'aurait aucune page à lire.
+          find "$P/BancVOUITests-Runner.app" -name banc_config.json | grep . || { echo "banc_config.json absent du test"; exit 1; }
+          mkdir -p browserstack/Payload
+          cp -R "$P/BancVO.app" browserstack/Payload/
+          (cd browserstack && zip -qr BancVO.ipa Payload)
+          (cd "$P" && zip -qr --symlinks "$GITHUB_WORKSPACE/banc-voiceover-ios/browserstack/BancVOUITests.zip" BancVOUITests-Runner.app)
+          ls -l browserstack
+      - name: Servir les pages d'essai, et ouvrir le tunnel BrowserStack Local
+        run: |
+          cp banc-voiceover-ios/essai_cookies.html demo/cookies.html
+          cp banc-voiceover-ios/essai_formulaire.html demo/formulaire.html
+          (cd demo && nohup python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/serveur_pages.log" 2>&1 &)
+          for i in $(seq 1 15); do curl -sf --max-time 3 http://127.0.0.1:8765/formulaire.html > /dev/null && break; sleep 1; done
+          curl -sf --max-time 3 http://127.0.0.1:8765/formulaire.html | grep -o '<title>.*</title>'
+          case "$(uname -m)" in arm64) B=darwin-arm64 ;; *) B=darwin-x64 ;; esac
+          curl -sfL --max-time 180 -o "$RUNNER_TEMP/bslocal.zip" "https://local-downloads.browserstack.com/BrowserStackLocal-$B.zip"
+          unzip -o -q "$RUNNER_TEMP/bslocal.zip" -d "$RUNNER_TEMP/bslocal"
+          "$RUNNER_TEMP/bslocal/BrowserStackLocal" --key "$BROWSERSTACK_ACCESS_KEY" --daemon start | tee "$RUNNER_TEMP/tunnel.log"
+          # « disconnected » contient aussi « connected » : on lit l'état lui-même.
+          grep -qiE '"state" *: *"connected"' "$RUNNER_TEMP/tunnel.log" || { echo "le tunnel n'est pas ouvert"; exit 1; }
+      - name: Envoyer à BrowserStack, lancer sur un vrai iPhone, attendre la fin
+        working-directory: banc-voiceover-ios
+        env:
+          APPAREIL: ${{ inputs.appareil }}
+          LANGUE: ${{ inputs.langue }}
+          LOCALE: ${{ inputs.locale }}
+        run: |
+          python3 -I browserstack.py envoyer browserstack/BancVO.ipa browserstack/BancVOUITests.zip browserstack/etat.json
+          python3 -I browserstack.py lancer browserstack/etat.json "$APPAREIL" oui "$LANGUE" "$LOCALE"
+          python3 -I browserstack.py attendre browserstack/etat.json 50
+      - name: Rapatrier le résultat et les journaux
+        if: always()
+        working-directory: banc-voiceover-ios
+        run: |
+          [ -f browserstack/etat.json ] || { echo "rien n'a été lancé"; exit 0; }
+          python3 -I browserstack.py rapatrier browserstack/etat.json browserstack/sessions || true
+          [ -d browserstack/sessions ] || exit 0
+          python3 -I browserstack.py releves browserstack/sessions || true
+          for d in browserstack/sessions/*/; do
+            s=$(basename "$d")
+            find "$d" -type d -name '*.xcresult' -prune | while read -r r; do
+              xcrun xcresulttool export attachments --path "$r" --output-path "browserstack/pieces/$s/$(basename "$r" .xcresult)" || true
+            done
+          done
+          find browserstack/pieces -type f 2>/dev/null | head -30 || true
+          if [ "$MONTRER" = "1" ]; then
+            find browserstack/pieces browserstack/sessions -name '*.txt' -type f 2>/dev/null | sort | while read -r f; do
+              echo "== $f"
+              cat "$f"
+            done
+          fi
+      - name: Fermer le tunnel
+        if: always()
+        run: |
+          if [ -x "$RUNNER_TEMP/bslocal/BrowserStackLocal" ]; then
+            "$RUNNER_TEMP/bslocal/BrowserStackLocal" --key "$BROWSERSTACK_ACCESS_KEY" --daemon stop || true
+          fi
+      - name: Chiffrer les résultats (le code est public, les relevés ne le sont pas)
+        if: always()
+        run: |
+          OSSL="$(brew --prefix openssl@3 2>/dev/null)/bin/openssl"
+          [ -x "$OSSL" ] || OSSL=openssl
+          D="$RUNNER_TEMP/chiffre"
+          mkdir -p "$D"
+          cd banc-voiceover-ios
+          garder=""
+          for f in construction_iphone.log browserstack/etat.json browserstack/build.json browserstack/sessions browserstack/pieces; do
+            [ -e "$f" ] && garder="$garder $f"
+          done
+          [ -n "$garder" ] || { echo "rien à garder"; exit 0; }
+          tar -czf "$RUNNER_TEMP/resultats.tgz" $garder
+          "$OSSL" rand -out "$RUNNER_TEMP/cle" -hex 32
+          "$OSSL" enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$RUNNER_TEMP/resultats.tgz" -out "$D/resultats.tgz.chiffre" -pass "file:$RUNNER_TEMP/cle"
+          "$OSSL" pkeyutl -encrypt -pubin -inkey ../cle_publique_resultats.pem -pkeyopt rsa_padding_mode:oaep -in "$RUNNER_TEMP/cle" -out "$D/cle.chiffree"
+          rm -f "$RUNNER_TEMP/cle" "$RUNNER_TEMP/resultats.tgz"
+          ls -l "$D"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: banc-voiceover-ios-browserstack-resultats-chiffres
+          path: ${{ runner.temp }}/chiffre/
+          retention-days: 7
+          if-no-files-found: warn

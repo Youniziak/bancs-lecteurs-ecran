@@ -25,6 +25,8 @@
 // régulière (sans tenir compte des majuscules) : la lecture s'arrête à la première phrase qui la contient, le début du
 // pied de page, comme pour les autres lecteurs d'écran. Les cookies sont refusés par le test, pas par VoiceOver, comme
 // sur le Mac ; la page est ensuite rouverte, sans le bandeau.
+// Sur un vrai iPhone, chez BrowserStack, xcodebuild ne passe pas ces variables : le workflow écrit alors les mêmes
+// réglages dans UITests/banc_config.json avant la construction, et le test les lit s'il n'a pas de variable ADRESSES.
 // Sortie : une pièce jointe de texte par page (et une capture d'écran), à extraire du résultat avec
 // xcrun xcresulttool export attachments ; et chaque ligne dans le journal, après « BANC-VO ».
 import XCTest
@@ -215,9 +217,25 @@ final class LireVoiceOverTests: XCTestCase {
         }
     }
 
+    /// Les réglages de la lecture : les variables passées par xcodebuild (iPhone simulé) ; sinon, le fichier
+    /// banc_config.json rangé dans le test au moment de la construction (vrai iPhone, chez BrowserStack).
+    private func reglages() -> [String: String] {
+        var r = ProcessInfo.processInfo.environment
+        guard (r["ADRESSES"] ?? "").isEmpty,
+              let url = Bundle(for: LireVoiceOverTests.self).url(forResource: "banc_config", withExtension: "json"),
+              let donnees = try? Data(contentsOf: url),
+              let objet = try? JSONSerialization.jsonObject(with: donnees) as? [String: String] else {
+            return r
+        }
+        for (cle, valeur) in objet {
+            r[cle] = valeur
+        }
+        return r
+    }
+
     @MainActor
     func testLireLesPages() throws {
-        let env = ProcessInfo.processInfo.environment
+        let env = reglages()
         let adresses = (env["ADRESSES"] ?? "").split(separator: "|").map(String.init).filter { !$0.isEmpty }
         let pas = Int(env["PAS"] ?? "") ?? 60
         let premier = Int(env["NUMERO"] ?? "") ?? 1

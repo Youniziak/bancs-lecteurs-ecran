@@ -92,6 +92,8 @@ jobs:
           # La page d'essai du bandeau de cookies est propre à ce banc : elle n'est pas dans demo/, pour ne pas relancer
           # les autres bancs quand elle change.
           cp banc-voiceover-ios/essai_cookies.html demo/cookies.html
+          # La page des champs obligatoires (12 décembre) : la même que sur le vrai iPhone, pour comparer.
+          cp banc-voiceover-ios/essai_formulaire.html demo/formulaire.html
           cd demo
           nohup python3 -m http.server 8765 --bind 127.0.0.1 > "$RUNNER_TEMP/serveur_pages.log" 2>&1 &
           for i in $(seq 1 15); do curl -sf --max-time 3 http://127.0.0.1:8765/fautes.html > /dev/null && break; sleep 1; done
@@ -99,7 +101,7 @@ jobs:
       - name: VoiceOver lit les pages
         working-directory: banc-voiceover-ios
         env:
-          TEST_RUNNER_ADRESSES: ${{ github.event_name == 'push' && 'http://127.0.0.1:8765/fautes.html|http://127.0.0.1:8765/site_1.html|http://127.0.0.1:8765/cookies.html' || inputs.adresses || 'http://127.0.0.1:8765/fautes.html' }}
+          TEST_RUNNER_ADRESSES: ${{ github.event_name == 'push' && 'http://127.0.0.1:8765/fautes.html|http://127.0.0.1:8765/site_1.html|http://127.0.0.1:8765/cookies.html|http://127.0.0.1:8765/formulaire.html' || inputs.adresses || 'http://127.0.0.1:8765/fautes.html' }}
           LISTE: ${{ inputs.liste }}
           TEST_RUNNER_PAS: ${{ inputs.pas || '60' }}
           FIN: ${{ inputs.fin }}
