@@ -59,9 +59,18 @@ comptées.
 
 ## Licence
 
-EUPL 1.2, la licence publique de l'Union européenne (fichier `LICENSE`). Qui modifie ces bancs et les diffuse,
+Le code (scripts, workflows, pages d'essai, listes) : EUPL 1.2, la licence publique de l'Union européenne (fichier
+`LICENSE`). Qui modifie ces bancs et les diffuse,
 ou les propose en service en ligne, doit partager ses modifications sous la même licence. La licence ne donne aucun
 droit sur les noms ni les marques de l'auteur.
+
+Les textes (les fichiers `.md` : README, guides, explications) : Creative Commons Attribution - Partage dans les
+mêmes conditions 4.0 International, CC BY-SA 4.0 (fichier `LICENCE-TEXTES.txt`). Qui les reprend doit citer
+« Youniziak (Exylia Project), bancs-lecteurs-ecran », avec l'adresse du dépôt, et partager sa version sous la même
+licence.
+
+L'auteur garde ses droits : il peut aussi diffuser son code et ses textes sous d'autres licences. Ce qui a déjà été
+diffusé sous EUPL ou CC BY-SA le reste.
 
 Double licence : pour utiliser ces bancs d'une façon que l'EUPL ne permet pas, par exemple dans un produit fermé, une
 licence commerciale peut être demandée à l'auteur (Youniziak, Exylia Project), en ouvrant un ticket dans ce dépôt.
