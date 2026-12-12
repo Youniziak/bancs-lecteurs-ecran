@@ -16,7 +16,8 @@
   A non valide ; B valide ; C valide ; D valide ; E non valide ; F non valide (valeur fausse) ; G non valide.
   A à G : vérifiés sur un vrai iPhone 16 en iOS 27.2, chez BrowserStack (exécution 48938432479).
   H (ajouté le 12 décembre) : la valeur fausse de F, avec aria-invalid="false". D'après le même code, aria-invalid="false"
-  coupe toute la déduction : H serait annoncé valide, alors que sa valeur est fausse. À vérifier.
+  coupe toute la déduction : H serait annoncé valide, alors que sa valeur est fausse. Vérifié dans le simulateur
+  (exécution 48939732671) : « H pas-une-adresse Champ de texte Double tap to edit. »
   Version 2 : le nom de chaque champ n'est plus qu'une lettre, et une phrase avant le champ dit ce qu'il porte. Sur un
   vrai iPhone, l'outil d'Apple coupe chaque phrase de VoiceOver à 64 caractères, sans journal pour la compléter : avec
   les noms longs de la version 1, la fin des phrases de C, F et G était coupée (exécution 48937151129).

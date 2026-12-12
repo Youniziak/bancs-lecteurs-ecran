@@ -320,4 +320,6 @@ Apple.
   Données non valides Double tap », « G Case à cocher unchecked Requis Données non valides Double tap » (ces deux
   dernières coupées à 64 caractères, après l'annonce).
   Page des champs obligatoires, version 3 : le champ H, la valeur fausse de F avec aria-invalid="false". D'après le code
-  de WebKit, aria-invalid="false" coupe aussi l'annonce d'une vraie erreur. À vérifier dans le simulateur.
+  de WebKit, aria-invalid="false" coupe aussi l'annonce d'une vraie erreur. Vérifié dans le simulateur (exécution
+  48939732671) : « H pas-une-adresse Champ de texte Double tap to edit. », sans « Données non valides ». Les champs A à G
+  y donnent les mêmes phrases que sur le vrai iPhone, mot pour mot.
