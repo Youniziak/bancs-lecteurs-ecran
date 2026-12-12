@@ -345,3 +345,9 @@ Apple.
   fautes, à cause de l'état « répétitions » ; les 3 lectures gardées sont normales, sans « haut relu »). Le haut n'est
   plus remplacé que si les deux phrases ne commencent pas pareil (10 premiers caractères). Règle essayée ici sur les 7
   cas vus ce jour : 7 sur 7 ; la règle de la 1.8 : 4 sur 7.
+  Vérifié (exécution 48971887239, trois pages, lectures gardées toutes normales) : déclaration d'okeenea.com, « === haut
+  relu : « Web page loaded » … === », puis « Aller au contenu Lien interne » en premier ; page des fautes, « Page d'essai
+  du banc Niveau d’en-tête 1 » en premier, sans « haut relu », y compris dans l'essai en état « répétitions » ; page
+  du lien caché à gauche, « A, lien caché à gauche Lien interne » en premier, sans « haut relu ». Dans un essai en état
+  « répétitions » de cette page, la remontée s'était arrêtée sur « B, lien visible Lien » : le pas en avant et en arrière
+  a retrouvé A, qui aurait manqué avec la version 1.7.
