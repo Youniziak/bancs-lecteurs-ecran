@@ -43,7 +43,8 @@ git commit -m "Ma clé publique pour les résultats"
 git push
 ```
 
-Réponse attendue : aucune erreur ; `git push` finit par une ligne avec `main -> main`.
+Réponse attendue : pendant que la clé se fabrique, OpenSSL affiche une ligne de points et de signes « + » : c'est
+normal. Ensuite, aucune erreur ; `git push` finit par une ligne avec `main -> main`.
 
 La clé privée (`~/cle_privee_resultats.pem`) ne va jamais dans le dépôt. Qui l'a peut lire tous vos résultats. Sans
 elle, personne ne peut les lire, vous non plus : gardez-en une copie sûre.
@@ -116,7 +117,8 @@ Le numéro de l'exécution est à la fin de son adresse : `…/actions/runs/<num
 ```
 
 Réponse attendue : une ligne « déchiffré : banc-… » par artefact (un par lecteur et par machine), puis « N artefact(s)
-déchiffré(s) dans resultats/ ». GitHub garde les artefacts 7 jours.
+déchiffré(s) dans resultats/ ». GitHub garde les artefacts 7 jours. Si la clé privée n'est pas la bonne, le
+script s'arrête et le dit.
 
 ## 6. Mettre les mots côte à côte
 
