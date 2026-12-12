@@ -48,6 +48,54 @@ on:
         description: "Captures d'écran : 1 (oui) ou 0 (non)"
         required: false
         default: "1"
+  # Appelé par tous-les-lecteurs.yml (une seule commande pour tous les lecteurs), avec les mêmes entrées
+  workflow_call:
+    inputs:
+      liste:
+        description: "Fichier de pages, depuis la racine du dépôt (une adresse par ligne)"
+        type: string
+        required: false
+        default: "listes/essai.txt"
+      pas:
+        description: "Appuis sur Flèche bas au plus, par page"
+        type: string
+        required: false
+        default: "80"
+      titres:
+        description: "Appuis sur H au plus, par page"
+        type: string
+        required: false
+        default: "40"
+      tabs:
+        description: "Appuis sur Tab au plus, par page"
+        type: string
+        required: false
+        default: "40"
+      modes:
+        description: "Façons de lire : parcours, titres, tabulation (séparées par des virgules)"
+        type: string
+        required: false
+        default: "parcours,titres,tabulation"
+      fin:
+        description: "Le parcours s'arrête sur ce qui vérifie cette expression (début du pied de page)"
+        type: string
+        required: false
+        default: ""
+      fin_tab:
+        description: "La tabulation s'arrête sur ce qui vérifie cette expression (premier lien du pied de page)"
+        type: string
+        required: false
+        default: ""
+      lots:
+        description: "Machines qui se partagent la liste, en JSON (par exemple [1,2,3])"
+        type: string
+        required: false
+        default: "[1]"
+      captures:
+        description: "Captures d'écran : 1 (oui) ou 0 (non)"
+        type: string
+        required: false
+        default: "1"
 
 permissions:
   contents: read

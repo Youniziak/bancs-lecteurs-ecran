@@ -41,6 +41,44 @@ on:
         description: "Secondes entre deux gestes"
         required: false
         default: "3"
+  # Appelé par tous-les-lecteurs.yml (une seule commande pour tous les lecteurs), avec les mêmes entrées
+  workflow_call:
+    inputs:
+      adresse:
+        description: "Page à lire (vide : la page d'essai du banc, avec des fautes posées exprès)"
+        type: string
+        required: false
+        default: ""
+      gestes:
+        description: "Nombre d'éléments à parcourir"
+        type: string
+        required: false
+        default: "40"
+      attente_fin:
+        description: "Secondes d'écoute à la fin (0 : aucune)"
+        type: string
+        required: false
+        default: "0"
+      liste:
+        description: "Plusieurs pages : un fichier de banc-talkback/ avec une adresse par ligne (par exemple listes/essai.txt)"
+        type: string
+        required: false
+        default: ""
+      lots:
+        description: "Machines (émulateurs) qui se partagent la liste, en JSON (par exemple [1,2,3])"
+        type: string
+        required: false
+        default: "[1]"
+      fin:
+        description: "Expression (grep -E) de la phrase où s'arrêter sur chaque page (début du pied de page)"
+        type: string
+        required: false
+        default: ""
+      attente_geste:
+        description: "Secondes entre deux gestes"
+        type: string
+        required: false
+        default: "3"
 
 jobs:
   banc:

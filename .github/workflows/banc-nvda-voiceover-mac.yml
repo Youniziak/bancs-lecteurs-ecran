@@ -51,6 +51,59 @@ on:
         description: "Captures d'écran pendant la lecture : 1 (oui) ou 0 (non, pour un site entier)"
         required: false
         default: "1"
+  # Appelé par tous-les-lecteurs.yml (une seule commande pour tous les lecteurs), avec les mêmes entrées
+  workflow_call:
+    inputs:
+      adresse:
+        description: "Page à lire (vide : la page d'essai du banc, avec des fautes posées exprès)"
+        type: string
+        required: false
+        default: ""
+      pas:
+        description: "Nombre d'éléments à parcourir"
+        type: string
+        required: false
+        default: "60"
+      lecteurs:
+        description: "nvda, voiceover, ou les-deux"
+        type: string
+        required: false
+        default: "les-deux"
+      tabs:
+        description: "Nombre d'appuis sur Tab après le parcours (0 : pas de tabulation)"
+        type: string
+        required: false
+        default: "0"
+      liste:
+        description: "Plusieurs pages : un fichier de banc-nvda-voiceover-mac/ avec une adresse par ligne (par exemple listes/okeenea_site.txt)"
+        type: string
+        required: false
+        default: ""
+      lots:
+        description: "Machines qui se partagent la liste, en JSON (par exemple [1,2,3,4,5,6])"
+        type: string
+        required: false
+        default: "[1]"
+      fin:
+        description: "Le parcours s'arrête sur la phrase qui vérifie cette expression (début du pied de page)"
+        type: string
+        required: false
+        default: ""
+      fin_tab:
+        description: "La tabulation s'arrête sur ce qui vérifie cette expression (premier lien du pied de page)"
+        type: string
+        required: false
+        default: ""
+      modes:
+        description: "Façons de lire : parcours, titres, tabulation (séparées par des virgules)"
+        type: string
+        required: false
+        default: "parcours,titres,tabulation"
+      captures:
+        description: "Captures d'écran pendant la lecture : 1 (oui) ou 0 (non, pour un site entier)"
+        type: string
+        required: false
+        default: "1"
 
 jobs:
   nvda:

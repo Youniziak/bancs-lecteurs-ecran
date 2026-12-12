@@ -1,0 +1,98 @@
+# Une seule commande pour tous les lecteurs d'écran : la même liste de pages est lue par JAWS, NVDA, VoiceOver sur Mac,
+# TalkBack et VoiceOver sur iPhone (simulé), chacun dans son banc, dans la même exécution.
+# Liste vide : chaque banc lit les pages d'essai (fautes.html, site_1.html, site_2.html), avec des fautes posées exprès.
+# Se lance à la main : onglet Actions, « tous-les-lecteurs », « Run workflow » ; ou
+#   gh workflow run tous-les-lecteurs.yml --repo <compte>/bancs-lecteurs-ecran -f liste=listes/<fichier>.txt
+# Chaque banc chiffre ses résultats avec la clé publique du dépôt ; recuperer.sh les télécharge et les déchiffre tous,
+# puis cote_a_cote.py met les mots des lecteurs côte à côte (voir DEMARRER.md).
+# Le vrai iPhone de BrowserStack n'en fait pas partie : ses minutes gratuites sont comptées, il se lance à part.
+name: tous-les-lecteurs
+
+on:
+  workflow_dispatch:
+    inputs:
+      liste:
+        description: "Fichier de pages, depuis la racine du dépôt (une adresse par ligne). Vide : les pages d'essai, avec des fautes posées exprès"
+        required: false
+        default: ""
+      lecteurs:
+        description: "tous, ou certains parmi jaws, nvda, voiceover-mac, talkback, voiceover-ios (séparés par des virgules)"
+        required: false
+        default: "tous"
+      lots:
+        description: "Machines par lecteur, qui se partagent la liste, en JSON (par exemple [1,2,3])"
+        required: false
+        default: "[1]"
+      pas:
+        description: "Au plus, par page : lignes lues (JAWS), éléments (NVDA, VoiceOver sur Mac, TalkBack), balayages (iPhone)"
+        required: false
+        default: "200"
+      fin:
+        description: "Début du pied de page, expression régulière : la lecture s'y arrête (vide : jusqu'au bout)"
+        required: false
+        default: ""
+      fin_tab:
+        description: "La touche Tab s'arrête sur ce qui vérifie cette expression (premier lien du pied de page)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  jaws:
+    if: inputs.lecteurs == 'tous' || contains(inputs.lecteurs, 'jaws')
+    uses: ./.github/workflows/banc-jaws.yml
+    # sans liste, fin et fin_tab comme les envois sur main des bancs (pied de page des pages d'essai)
+    with:
+      liste: ${{ inputs.liste || 'listes/essai.txt' }}
+      lots: ${{ inputs.lots }}
+      pas: ${{ inputs.pas }}
+      tabs: "60"
+      fin: ${{ inputs.liste == '' && '^\s*(notre société|our company)\s*$' || inputs.fin }}
+      fin_tab: ${{ inputs.liste == '' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
+
+  # NVDA et VoiceOver sur Mac partagent un banc ; deux appels, pour que seul NVDA fasse la touche Tab
+  nvda:
+    if: inputs.lecteurs == 'tous' || contains(inputs.lecteurs, 'nvda')
+    uses: ./.github/workflows/banc-nvda-voiceover-mac.yml
+    with:
+      lecteurs: nvda
+      # les listes de ce banc se lisent depuis son dossier : ../ pour la racine du dépôt
+      liste: ${{ inputs.liste != '' && format('../{0}', inputs.liste) || 'listes/essai.txt' }}
+      lots: ${{ inputs.lots }}
+      pas: ${{ inputs.pas }}
+      tabs: "60"
+      fin: ${{ inputs.liste == '' && '^\s*(notre société|our company)\s*$' || inputs.fin }}
+      fin_tab: ${{ inputs.liste == '' && 'histoire et engagements|about okeenea' || inputs.fin_tab }}
+
+  voiceover-mac:
+    if: inputs.lecteurs == 'tous' || contains(inputs.lecteurs, 'voiceover-mac')
+    uses: ./.github/workflows/banc-nvda-voiceover-mac.yml
+    with:
+      lecteurs: voiceover
+      liste: ${{ inputs.liste != '' && format('../{0}', inputs.liste) || 'listes/essai.txt' }}
+      lots: ${{ inputs.lots }}
+      pas: ${{ inputs.pas }}
+      tabs: "0"
+      fin: ${{ inputs.liste == '' && '^\s*(notre société|our company)\s*$' || inputs.fin }}
+
+  talkback:
+    if: inputs.lecteurs == 'tous' || contains(inputs.lecteurs, 'talkback')
+    uses: ./.github/workflows/banc-talkback.yml
+    with:
+      liste: ${{ inputs.liste != '' && format('../{0}', inputs.liste) || 'listes/essai.txt' }}
+      lots: ${{ inputs.lots }}
+      gestes: ${{ inputs.pas }}
+      fin: ${{ inputs.fin }}
+
+  voiceover-ios:
+    if: inputs.lecteurs == 'tous' || contains(inputs.lecteurs, 'voiceover-ios')
+    uses: ./.github/workflows/banc-voiceover-ios.yml
+    with:
+      liste: ${{ inputs.liste }}
+      # sans liste : les trois pages d'essai, servies par le banc
+      adresses: ${{ inputs.liste == '' && 'http://127.0.0.1:8765/fautes.html|http://127.0.0.1:8765/site_1.html|http://127.0.0.1:8765/site_2.html' || '' }}
+      lots: ${{ inputs.lots }}
+      pas: ${{ inputs.pas }}
+      fin: ${{ inputs.fin }}

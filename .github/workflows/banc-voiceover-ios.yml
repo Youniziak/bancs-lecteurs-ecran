@@ -37,6 +37,34 @@ on:
         description: "Début du pied de page, expression régulière : la lecture s'y arrête (vide : jusqu'à la barre de Safari)"
         required: false
         default: ""
+  # Appelé par tous-les-lecteurs.yml (une seule commande pour tous les lecteurs), avec les mêmes entrées
+  workflow_call:
+    inputs:
+      adresses:
+        description: "Pages à lire, séparées par | (vide : la page d'essai du banc)"
+        type: string
+        required: false
+        default: ""
+      liste:
+        description: "Ou une liste du dépôt, une adresse par ligne (par exemple listes/blogs_echantillon_vo.txt)"
+        type: string
+        required: false
+        default: ""
+      lots:
+        description: "Machines en même temps, en JSON : [1] pour une, [1,2,3,4] pour quatre (chacune lit une page sur quatre)"
+        type: string
+        required: false
+        default: "[1]"
+      pas:
+        description: "Balayages vers la droite au plus, par page"
+        type: string
+        required: false
+        default: "60"
+      fin:
+        description: "Début du pied de page, expression régulière : la lecture s'y arrête (vide : jusqu'à la barre de Safari)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
