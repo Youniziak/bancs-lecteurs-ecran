@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai du banc : lien ajouté par un script, caché à gauche</title>
+<style>
+  body { font: 18px sans-serif; margin: 24px; }
+  .gauche { position: absolute; left: -9999px; top: 0; }
+  .decoupe { position: absolute; left: 0; top: 0; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+             clip: rect(1px, 1px, 1px, 1px); clip-path: inset(50%); white-space: nowrap; }
+  .haut { position: absolute; left: 0; top: -100px; }
+  .gauche:focus, .decoupe:focus, .haut:focus { position: static; width: auto; height: auto; margin: 0; clip: auto; clip-path: none; }
+</style>
+</head>
+<body>
+<!--
+  Pourquoi cette page (12 décembre 2026) : sur la déclaration d'accessibilité d'okeenea.com, VoiceOver d'iOS (iPhone
+  simulé, exécution 48951648018) n'a pas lu le lien « Aller au contenu », caché par position: absolute ; left: -9999px.
+  Sur le webzine, un lien caché par découpe (clip, 1 pixel) était lu en premier. Le défaut vient-il du site, de VoiceOver,
+  ou du banc (sa façon de remonter en haut de la page) ? Ici, le lien est ajouté par un script, comme sur okeenea.com (12 décembre).
+  Les lettres A, B, C… disent l'ordre attendu : une lettre absente de la lecture est un élément sauté.
+-->
+<p><a href="#rien">B, lien visible</a></p>
+<main id="contenu" tabindex="-1">
+<h1>C, titre de la page</h1>
+<p>D, fin du texte.</p>
+</main>
+<script>
+  // Comme le script de correction d'okeenea.com (fonction corrige, lancée à DOMContentLoaded) : le lien d'évitement
+  // est créé par le script et placé en tête du corps.
+  function corrige() {
+    var a = document.createElement('a');
+    a.className = 'gauche'; a.href = '#contenu'; a.textContent = 'A, lien ajouté par un script, caché à gauche';
+    document.body.insertBefore(a, document.body.firstChild);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', corrige); else corrige();
+</script>
+</body>
+</html>
