@@ -58,5 +58,11 @@ EUPL 1.2, la licence publique de l'Union européenne (fichier `LICENSE`). Qui mo
 ou les propose en service en ligne, doit partager ses modifications sous la même licence. La licence ne donne aucun
 droit sur les noms ni les marques de l'auteur.
 
+Double licence : pour utiliser ces bancs d'une façon que l'EUPL ne permet pas, par exemple dans un produit fermé, une
+licence commerciale peut être demandée à l'auteur (Youniziak, Exylia Project), en ouvrant un ticket dans ce dépôt.
+
+Contributions : elles ne sont acceptées qu'avec un accord écrit, qui autorise l'auteur à diffuser la contribution sous
+l'EUPL et sous d'autres licences, y compris commerciales (voir `CONTRIBUTING.md`).
+
 Les logiciels pilotés gardent leurs propres licences : JAWS tourne en mode de démonstration, selon la licence de
 Freedom Scientific ; Guidepup et Playwright sont sous licence MIT.
