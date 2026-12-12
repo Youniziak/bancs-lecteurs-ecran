@@ -323,3 +323,18 @@ Apple.
   de WebKit, aria-invalid="false" coupe aussi l'annonce d'une vraie erreur. Vérifié dans le simulateur (exécution
   48939732671) : « H pas-une-adresse Champ de texte Double tap to edit. », sans « Données non valides ». Les champs A à G
   y donnent les mêmes phrases que sur le vrai iPhone, mot pour mot.
+- Version 1.8, 12 décembre 2026 : le premier élément d'une page pouvait manquer à la lecture. Sur la déclaration
+  d'accessibilité d'okeenea.com, VoiceOver ne disait jamais le lien « Aller au contenu » (3 lectures sur 3, exécutions
+  48951648018 et 48953892412) : la lecture commençait par « Web page loaded » ou « Collapsed », puis le logo.
+  Pour trouver la cause, six pages d'essai, chacune avec une façon de cacher le lien d'évitement
+  (`essai_evitement_*.html`, servies par le workflow) :
+  caché à gauche (`left: -9999px`, comme okeenea.com), par découpe (comme le webzine), au-dessus, à gauche au milieu de
+  la page, et ajouté par un script au chargement (à gauche, puis par découpe), comme sur okeenea.com. VoiceOver les lit
+  toutes, par exemple « A, lien caché à gauche Lien interne » et « A, lien ajouté par un script, caché à gauche Lien
+  interne ». Mais la page cachée à gauche, relue quand Safari avait dû la redemander (exécution 48959926576), a donné
+  « Web page loaded », puis « B, lien visible Lien » : le lien A manquait. La cause est donc le banc, pas le site ni
+  VoiceOver : après un chargement, VoiceOver redit « Web page loaded » alors que son curseur est déjà sur le premier
+  élément, et le banc passait au deuxième. Correction dans `LireVoiceOverTests.swift` : après la remontée, un pas en
+  avant puis un pas en arrière font redire le premier élément ; une ligne « === haut relu … === » le signale dans la
+  lecture. Si le haut était déjà un élément, rien ne change. Les 53 lectures gardées avant ce jour (Outils-) commencent
+  toutes par un élément, sauf celle de la déclaration d'okeenea.com.

@@ -305,6 +305,18 @@ final class LireVoiceOverTests: XCTestCase {
             } else {
                 lignes.append("=== remontée : \(remontee) pas en arrière ===")
             }
+            // Le haut trouvé n'est pas toujours un élément. Après un chargement, VoiceOver peut redire « Web page loaded »
+            // (ou un état, « Collapsed ») alors que son curseur est déjà sur le premier élément : le banc passait alors au
+            // deuxième, et le premier n'était jamais écrit. Vu le 12 décembre 2026 : le lien « Aller au contenu »
+            // d'okeenea.com (3 lectures sur 3), et le lien caché de essai_evitement_gauche.html quand Safari avait dû
+            // redemander la page (exécution 48959926576), alors qu'il est lu sinon. Un pas en avant, puis un pas en
+            // arrière, font redire le premier élément ; si le haut était déjà un élément, rien ne change.
+            if let pasAvant = try? vo.moveForward(), let retour = try? vo.moveBackward(),
+               retour.utterance != pasAvant.utterance, retour.utterance != haut.utterance {
+                lignes.append("=== haut relu : « \(haut.utterance) » n'était pas le premier élément ; un pas en avant, puis un en arrière ===")
+                haut = retour
+                heureHaut = maintenant()
+            }
             lignes.append("1\t\(heureHaut)\t\(haut.utterance)")
             var avant = haut.utterance
             var pareil = 0
