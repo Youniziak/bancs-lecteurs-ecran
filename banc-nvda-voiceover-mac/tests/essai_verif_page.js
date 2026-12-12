@@ -7,7 +7,7 @@
 const { chromium } = require('playwright');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier } = require('./verif_page');
+const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret } = require('./verif_page');
 
 let rate = 0;
 const essai = (nom, obtenu, attendu) => {
@@ -20,6 +20,15 @@ essai('même adresse, barre finale en plus', memeAdresse('https://www.okeenea.co
 essai('même adresse, ancre en plus', memeAdresse('https://www.okeenea.com/contact#form', 'https://www.okeenea.com/contact'), true);
 essai('autre page (faute posée)', memeAdresse('https://www.okeenea.com/nos-offres/accompagnement-expert-en-accessibilite-et-inclusion', 'https://www.okeenea.com/contact'), false);
 essai('fichier de démonstration, même fichier', memeAdresse('file:///a/demo/fautes.html', 'file:///a/demo/fautes.html'), true);
+
+// L'expression d'arrêt : sans majuscule, la casse ne compte pas ; avec une majuscule, elle compte (services coupés, 12
+// décembre : VoiceOver dit « Notre société » pour le bouton du menu devenu simple texte)
+const sansCasse = expressionArret('^\\s*(notre société|our company)\\s*$'), avecCasse = expressionArret('^\\s*(NOTRE SOCIÉTÉ|OUR COMPANY)\\s*$');
+essai('expression sans majuscule : le pied de page', sansCasse.test('NOTRE SOCIÉTÉ'), true);
+essai('expression sans majuscule : le menu aussi (ce qui arrêtait VoiceOver trop tôt)', sansCasse.test('Notre société'), true);
+essai('expression avec majuscules : le pied de page', avecCasse.test('NOTRE SOCIÉTÉ'), true);
+essai('expression avec majuscules : pas le menu', avecCasse.test('Notre société'), false);
+essai('« \\S » ne rend pas la casse obligatoire', expressionArret('^\\S*histoire').test('Histoire et Engagements'), true);
 
 // Listes tirées des relevés du 10 décembre 2026
 const carltonFaux = ['1\tFaites rayonner votre ville avec des bâtiments accessibles, heading, level 1', '2\tIls nous font confiance, heading, level 3'];

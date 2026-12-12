@@ -112,6 +112,7 @@ Les réglages :
   « No next ».
 - `fin` : le début du pied de page, en expression régulière ; la lecture s'y arrête, pour ne pas relire le même pied de
   page sur chaque page. Vide : jusqu'au bout.
+  Avec NVDA et VoiceOver sur Mac, une expression qui a une majuscule respecte la casse (sans majuscule, elle l'ignore).
 - `fin_tab` : la même chose pour la touche Tab (le premier lien du pied de page).
 - `lecteurs` : `tous`, ou certains parmi `jaws`, `nvda`, `voiceover-mac`, `talkback` et `voiceover-ios`.
 

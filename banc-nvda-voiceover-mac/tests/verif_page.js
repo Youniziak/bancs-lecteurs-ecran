@@ -56,4 +56,14 @@ function contientTitre1(lignes, h1) {
   return lettres(lignes.join(' ')).includes(cle);
 }
 
-module.exports = { lettres, memeAdresse, titre1, contientTitre1, atteignablesAuClavier };
+// L'expression d'arrêt (FIN, FIN_TAB) : sans majuscule, elle ignore la casse ; avec une majuscule, elle la respecte (comme
+// la « casse intelligente » de vim ou de ripgrep). Les lettres des séquences comme \s ou \S ne comptent pas. Le 12
+// décembre, sous perturbation (services coupés), VoiceOver lisait le bouton du menu « Notre société » comme un simple
+// texte, « Notre société » : l'expression sans casse le prenait pour le début du pied de page, « NOTRE SOCIÉTÉ », et la
+// lecture s'arrêtait en haut de la page (exécution 49024305291).
+function expressionArret(s) {
+  if (!s) return null;
+  return new RegExp(s, /[A-ZÀ-ÖØ-Þ]/.test(s.replace(/\\./g, '')) ? '' : 'i');
+}
+
+module.exports = { lettres, memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret };

@@ -8,7 +8,8 @@
 // Plusieurs machines peuvent se partager la liste : la machine LOT (0, 1, …) sur LOTS lit une page sur LOTS.
 // FIN : une expression ; le parcours s'arrête sur la phrase qui la vérifie (pour le site d'Okeenea : le début du pied de
 // page, « NOTRE SOCIÉTÉ » ou « OUR COMPANY », pareil sur toutes les pages et déjà lu sur la page d'accueil).
-// FIN_TAB : pareil pour la tabulation (le premier lien du pied de page). Le parcours s'arrête aussi quand la même phrase
+// FIN_TAB : pareil pour la tabulation (le premier lien du pied de page). Une expression sans majuscule ignore la casse ;
+// avec une majuscule, elle la respecte (voir expressionArret dans verif_page.js). Le parcours s'arrête aussi quand la même phrase
 // revient cinq fois de suite (bout de la page), la tabulation quand une même suite d'annonces se répète.
 // MODES : parcours, titres, tabulation (par défaut les trois), pour ne relire qu'une façon.
 // PERTURBATION (test de chaos) : lire la page quand les choses vont mal. services : les services d'autres sites ne
@@ -23,7 +24,7 @@
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier } = require('./verif_page');
+const { memeAdresse, titre1, contientTitre1, atteignablesAuClavier, expressionArret } = require('./verif_page');
 
 const RACINE = path.join(__dirname, '..');
 const SORTIE = path.join(RACINE, 'sortie');
@@ -33,8 +34,8 @@ const ADRESSE = process.env.ADRESSE || demo('fautes.html');
 const PAS = parseInt(process.env.PAS || '60', 10);
 const TITRES = parseInt(process.env.TITRES || '40', 10);
 const TABS = parseInt(process.env.TABS || '0', 10);
-const FIN = process.env.FIN ? new RegExp(process.env.FIN, 'i') : null;
-const FIN_TAB = process.env.FIN_TAB ? new RegExp(process.env.FIN_TAB, 'i') : null;
+const FIN = expressionArret(process.env.FIN);
+const FIN_TAB = expressionArret(process.env.FIN_TAB);
 const LISTE = process.env.LISTE || '';
 const LOT = parseInt(process.env.LOT || '0', 10);
 const LOTS = parseInt(process.env.LOTS || '1', 10);

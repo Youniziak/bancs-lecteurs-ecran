@@ -30,6 +30,12 @@ Pour un site entier : une liste de pages (`listes/…` dans ce dossier, une adre
 gh workflow run banc-nvda-voiceover-mac.yml --repo Youniziak/bancs-lecteurs-ecran --ref main -f lecteurs=nvda -f liste=listes/okeenea_site.txt -f lots='[1,2,3,4,5,6]' -f pas=400 -f tabs=150 -f fin='^\s*(notre société|our company)\s*$' -f fin_tab='histoire et engagements|about okeenea'
 ```
 
+Une expression sans majuscule ignore la casse ; avec une majuscule, elle la respecte. Pour le test de chaos, l'expression
+en majuscules : `fin='^\s*(NOTRE SOCIÉTÉ|OUR COMPANY)\s*$'`. Le 12 décembre, avec les services d'autres sites coupés,
+VoiceOver lisait le bouton du menu « Notre société » comme un simple texte, et l'expression sans majuscule arrêtait la
+lecture en haut de la page (exécution 49024305291). Le pied de page est en majuscules à l'écran (mise en forme) ; sans
+feuille de style, il ne l'est plus : la lecture va alors jusqu'au bout de la page.
+
 Réponse attendue : une adresse `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/…`, puis une tâche par machine (« nvda (1) », « nvda (2) »…). Chaque machine donne un fichier `banc-nvda-resultats-chiffres-<n>` (à déchiffrer), avec un dossier par page (`<numéro>_<page>/`) et `nvda_index.tsv` (une ligne par page : nombre de phrases relevées, durée, erreur éventuelle).
 
 La fenêtre des cookies du site d'Okeenea est refusée par le navigateur (« Non merci »), pas par le lecteur d'écran : elle a été lue à part, sur la page d'accueil.
@@ -124,4 +130,5 @@ Relectures du 11 décembre, avec ces corrections : 10 pages, aucune fenêtre, to
 
 - 12 décembre 2026 : rassemblé dans le dépôt public, résultats chiffrés (clé publique du dépôt) ; liste `listes/okeenea_audit_ara.txt`, les 10 pages d'un audit RGAA.
 - 12 décembre 2026, le soir : test de chaos (entrée `perturbation`), page d'essai `demo/chaos.html`.
+- 12 décembre 2026, la nuit : `fin` et `fin_tab` respectent la casse quand ils ont une majuscule.
 - 12 décembre 2026, la nuit : la page d'essai du test de chaos reçoit un lien (NVDA ne pouvait pas s'y placer) ; marque « rien sur cette page ne s'atteint au clavier » et sa faute posée, `demo/rien_au_clavier.html`.
