@@ -163,6 +163,7 @@ jobs:
         with:
           name: banc-nvda-resultats-chiffres-${{ matrix.lot }}
           path: _chiffre/
+          retention-days: 7
           if-no-files-found: warn
 
   voiceover:
@@ -232,4 +233,5 @@ jobs:
         with:
           name: banc-voiceover-resultats-chiffres-${{ matrix.lot }}
           path: _chiffre/
+          retention-days: 7
           if-no-files-found: warn

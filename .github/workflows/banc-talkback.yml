@@ -176,4 +176,5 @@ jobs:
         with:
           name: banc-talkback-resultats-chiffres-${{ matrix.lot }}
           path: _chiffre/
+          retention-days: 7
           if-no-files-found: warn

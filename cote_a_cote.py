@@ -56,13 +56,21 @@ MOTS_DITS = re.compile(r'\b(?:colon|semicolon|dash|hyphen|left paren|right paren
 # ce qu'un lecteur dit d'un élément en plus de son nom : rôle, état, consigne ; une phrase faite seulement de ces mots
 # est un élément sans nom (bouton-icône, image sans texte de remplacement…)
 ROLES_SEULS = re.compile(r"\b(?:same page|visited|clickable|(?:menu )?pop[- ]up button|link|lien interne|lien|button|"
+                         r"french|english|"
                          r"bouton|graphic|image|"
-                         r"unlabell?ed|collapsed|expanded|edit|double[- ]tap to activate(?: the picker)?|"
+                         r"unlabell?ed(?: \d+)?|collapsed|expanded|edit|double[- ]tap to activate(?: the picker)?|"
                          r"to activate press enter)\b", re.I)
 
 
+# ce que les lecteurs disent d'un élément sans nom : NVDA et JAWS « Unlabeled », TalkBack « This image isn't labeled »
+SANS_ETIQUETTE = re.compile(r"\bunlabell?ed\b|isn[’‘']t labell?ed|not labell?ed", re.I)
+
+
 def sans_nom(texte):
-    """Vrai si la phrase n'a que des mots de rôle (« button », « Bouton », « link, Unlabeled graphic »)."""
+    """Vrai si le lecteur dit que l'élément n'a pas de nom (« Unlabeled graphic », « This image isn't labeled »), ou s'il
+    ne dit que des mots de rôle (« button », « Bouton », « Unlabeled 2 Button | French »)."""
+    if SANS_ETIQUETTE.search(texte):
+        return True
     reste = ROLES_SEULS.sub(' ', texte)
     return bool(texte.strip()) and not any(c.isalnum() for c in reste)
 
@@ -230,6 +238,14 @@ def titres_de(lecteur, source, de_la_lecture):
         if 'items' in m.groupdict() and m.group('items'):
             n.append(f'{m.group("items")} items')
         sortie.append((titre[0], t, ' ; '.join(n)))
+    if de_la_lecture:
+        # la lecture peut repartir en haut de la page et la relire (TalkBack, sur une page courte) : on s'arrête au retour
+        # des deux premiers titres (du premier s'il n'y en a qu'un)
+        tete = [x[:2] for x in sortie[:2]]
+        for k in range(1, len(sortie)):
+            if [x[:2] for x in sortie[k:k + len(tete)]] == tete or (len(tete) > 1 and k == len(sortie) - 1
+                                                                      and sortie[k][:2] == tete[0]):
+                return sortie[:k]
     return sortie
 
 

@@ -221,6 +221,25 @@ class EssaisCoteACote(unittest.TestCase):
         self.assertEqual(cac.rapport_titres(page, out), 0, '\n'.join(out))
         self.assertEqual(page['sauts'], 1)
 
+    def test_sans_nom_comme_le_disent_les_lecteurs(self):
+        # mots relevés sur la page d'essai, exécution 49003027976
+        for t in ('Unlabeled 2 Button | French', 'Unlabeled graphic Graphic w AAA Cw AAAQABAAAC Ak QBA Ds equals',
+                  'This image isn‘t labeled. Open the More Options menu at the top right to get image descriptions. '
+                  'Unlabeled image', 'button', 'Bouton'):
+            self.assertTrue(cac.sans_nom(t), t)
+        for t in ('Envoyer le message Button | French', 'French home same page link additional content available | To '
+                  'activate press Enter.', 'Envoyer le message, button'):
+            self.assertFalse(cac.sans_nom(t), t)
+
+    def test_lecture_qui_repart_en_haut(self):
+        # TalkBack sur une page courte : la lecture repart en haut et relit les mêmes titres
+        lus = [('A, heading 1', ''), ('Un paragraphe', ''), ('B, heading 3', ''), ('Fin', ''), ('A, heading 1', ''),
+               ('Un paragraphe', ''), ('B, heading 3', ''), ('A, heading 1', '')]
+        self.assertEqual([(n, t) for n, t, _ in cac.titres_du_lecteur('talkback', {'parcours': lus})], [(1, 'A'), (3, 'B')])
+        # un vrai titre qui revient plus loin, sans le second : gardé
+        lus2 = [('A, heading 1', ''), ('B, heading 2', ''), ('C, heading 2', ''), ('A, heading 2', ''), ('D, heading 2', '')]
+        self.assertEqual(len(cac.titres_du_lecteur('talkback', {'parcours': lus2})), 5)
+
     def test_cas_d_un_vrai_site_sans_fausse_difference(self):
         page = self.pages['https://exemple.org/q']
         self.assertEqual(len(cac.titres_du_lecteur('talkback', page['lecteurs']['talkback'])), 3)  # titre redit : un seul

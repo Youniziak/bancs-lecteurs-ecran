@@ -83,8 +83,9 @@ jobs:
     with:
       liste: ${{ inputs.liste != '' && format('../{0}', inputs.liste) || 'listes/essai.txt' }}
       lots: ${{ inputs.lots }}
-      gestes: ${{ inputs.pas }}
-      fin: ${{ inputs.fin }}
+      # sans liste : 40 gestes et la fin des pages d'essai, sinon TalkBack repart en haut de ces pages courtes
+      gestes: ${{ inputs.liste == '' && '40' || inputs.pas }}
+      fin: ${{ inputs.liste == '' && 'Fin de la page d.essai|NOTRE SOCIÉTÉ|OUR COMPANY' || inputs.fin }}
 
   voiceover-ios:
     if: inputs.lecteurs == 'tous' || contains(inputs.lecteurs, 'voiceover-ios')
