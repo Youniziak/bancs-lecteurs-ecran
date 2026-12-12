@@ -105,7 +105,8 @@ Les réglages :
 - `liste` : votre fichier, depuis la racine du dépôt.
 - `lots` : le nombre de machines par lecteur, qui se partagent la liste ; `[1,2,3]` en fait trois. JAWS tourne en mode
   de démonstration, 40 minutes par machine : pour une longue liste, ajoutez des machines.
-- `pas` : le nombre d'éléments lus au plus sur chaque page.
+- `pas` : le nombre d'éléments lus au plus sur chaque page. TalkBack s'arrête aussi au bout de la page, quand il dit
+  « No next ».
 - `fin` : le début du pied de page, en expression régulière ; la lecture s'y arrête, pour ne pas relire le même pied de
   page sur chaque page. Vide : jusqu'au bout.
 - `fin_tab` : la même chose pour la touche Tab (le premier lien du pied de page).

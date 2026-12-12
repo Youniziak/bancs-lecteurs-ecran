@@ -32,10 +32,15 @@ gh workflow run banc-talkback.yml --repo Youniziak/bancs-lecteurs-ecran -f liste
 ```
 
 Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/bancs-lecteurs-ecran/actions/runs/`. Une
-exécution dure environ 40 minutes (la compilation de TalkBack en prend une bonne partie).
+exécution sur les trois pages d'essai dure environ 12 minutes (exécutions 49012189337 et 49012191438, 12 décembre
+2026) : la compilation de TalkBack et le démarrage d'Android en prennent la plus grande partie ; ensuite, environ 3
+secondes par geste.
 
 Avec une liste (`listes/…`, une adresse par ligne), chaque machine (`lots`) lit une page sur N ; `fin` (expression
-de `grep -E`) arrête la lecture d'une page sur la phrase qui commence le pied de page.
+de `grep -E`) arrête la lecture d'une page sur la phrase qui commence le pied de page. Sans `fin`, la lecture d'une
+page s'arrête au bout de la page, quand TalkBack dit « No next » (pas dans les 3 premiers gestes), ou quand la même
+phrase revient 5 fois de suite. Avant cet arrêt, TalkBack passait à la barre de Chrome et relisait la page jusqu'au
+dernier geste (exécution 49003027976 : une douzaine de fois, 40 minutes).
 
 ## Résultats
 
