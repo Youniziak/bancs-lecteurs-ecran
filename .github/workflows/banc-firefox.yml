@@ -1,0 +1,42 @@
+# Banc Firefox : sur une machine Windows de GitHub, le vrai Firefox de la machine, piloté par geckodriver et Selenium.
+# Premier essai : le « Zoom texte seulement » à 200 %, sur une page à nous. Aucune visite d'un site.
+# Part tout seul à chaque envoi sur la branche banc-firefox qui touche ce banc.
+name: banc-firefox
+
+on:
+  push:
+    branches: [banc-firefox]
+    paths: ['banc-firefox/**', '.github/workflows/banc-firefox.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  zoom-texte:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Firefox et geckodriver de la machine
+        shell: pwsh
+        run: |
+          "Firefox : " + (Get-Item "C:\Program Files\Mozilla Firefox\firefox.exe").VersionInfo.ProductVersion
+          "GECKOWEBDRIVER : $env:GECKOWEBDRIVER"
+          if ($env:GECKOWEBDRIVER) { & "$env:GECKOWEBDRIVER\geckodriver.exe" --version | Select-Object -First 1 }
+
+      - name: Selenium
+        run: python -m pip install --disable-pip-version-check selenium==4.27.1
+
+      - name: L'essai, sur une page à nous
+        shell: pwsh
+        run: |
+          $gecko = if ($env:GECKOWEBDRIVER) { "$env:GECKOWEBDRIVER\geckodriver.exe" } else { "" }
+          python -I banc-firefox/zoom_texte.py "C:\Program Files\Mozilla Firefox\firefox.exe" $gecko resultats
+
+      - name: Garder les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banc-firefox-resultats
+          path: resultats/
