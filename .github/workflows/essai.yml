@@ -38,7 +38,7 @@ jobs:
       contents: write
       pull-requests: write
       actions: write
-    uses: Youniziak/copie-pages/.github/workflows/accepter-mise-a-jour.yml@v1.0.0
+    uses: Youniziak/copie-pages/.github/workflows/accepter-mise-a-jour.yml@v1.1.0
     with:
       proposition: ${{ github.event.pull_request.html_url }}
       flux: essai.yml
