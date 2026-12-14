@@ -74,6 +74,16 @@ Réponse attendue : une ligne qui commence par `https://github.com/Youniziak/ban
 Les machines ordinaires de GitHub sont gratuites pour un dépôt public. Les minutes d'iPhone de BrowserStack sont
 comptées.
 
+## Entretien automatique
+
+- Un essai léger (`.github/workflows/essai.yml`) tourne à chaque envoi sur main, sur chaque proposition, et à la
+  demande. Il lance les essais de `cote_a_cote.py`, et relit les fichiers de flux et de Dependabot d'après les schémas
+  de GitHub. Il ne lance aucun banc.
+- Dependabot (`.github/dependabot.yml`) ne suit que les outils de l'auteur (`Youniziak/…`), pour l'instant le flux
+  commun d'acceptation de copie-pages. Chaque nouvelle version arrive par une proposition, qui passe par l'essai, puis
+  est acceptée toute seule par ce flux commun, qui relance ensuite l'essai sur main.
+- Les actions des bancs ne sont pas suivies : une mise à jour ne serait vraiment essayée qu'en relançant les bancs.
+
 ## Licence
 
 Le code (scripts, workflows, pages d'essai, listes) : EUPL 1.2, la licence publique de l'Union européenne (fichier

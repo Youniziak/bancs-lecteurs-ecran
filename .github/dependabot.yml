@@ -1,0 +1,16 @@
+# Dependabot ne suit ici que les outils de Kévin (Youniziak/…), pour l'instant le flux commun d'acceptation de
+# copie-pages. Chaque nouvelle version arrive par une proposition, qui passe par l'essai léger (essai.yml), puis est
+# acceptée toute seule si l'essai réussit. Sans délai d'attente pour ces outils-là. Les actions des bancs ne sont pas
+# suivies : une mise à jour ne serait vraiment essayée qu'en relançant les bancs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: "Youniziak/*"
+    cooldown:
+      default-days: 14
+      exclude:
+        - "Youniziak/*"

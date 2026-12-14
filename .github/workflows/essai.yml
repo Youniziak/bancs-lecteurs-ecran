@@ -1,0 +1,44 @@
+# L'essai léger du dépôt des bancs : les essais de cote_a_cote.py, et les fichiers de flux et de Dependabot relus
+# d'après les schémas de GitHub. Il ne lance aucun banc. Il tourne à chaque envoi sur main, sur chaque proposition, et à
+# la demande. Une proposition de Dependabot qui le réussit est acceptée toute seule, par le flux commun de copie-pages
+# (accepter-mise-a-jour.yml), qui relance ensuite cet essai sur main.
+name: essai
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  essai:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Les essais de cote_a_cote.py
+        run: python3 -I -m unittest discover -s tests -v
+      - name: Les fichiers de flux et de Dependabot relus d'après les schémas de GitHub
+        run: |
+          python3 -m pip install "check-jsonschema==0.33.0"
+          check-jsonschema --builtin-schema vendor.github-workflows .github/workflows/*.yml
+          check-jsonschema --builtin-schema vendor.dependabot .github/dependabot.yml
+
+  fusion:
+    needs: essai
+    # seulement une proposition de Dependabot, et seulement si l'essai a réussi
+    if: github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]'
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    uses: Youniziak/copie-pages/.github/workflows/accepter-mise-a-jour.yml@v1.0.0
+    with:
+      proposition: ${{ github.event.pull_request.html_url }}
+      flux: essai.yml
