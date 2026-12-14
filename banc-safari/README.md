@@ -1,6 +1,6 @@
 # Banc Safari
 
-Version 0.1, 14 décembre 2026.
+Version 0.2, 14 décembre 2026.
 
 Sur une machine macOS de GitHub, VoiceOver lit une page dans le vrai Safari. Le banc VoiceOver de `main` lit les pages
 dans WebKit, le moteur de Safari, piloté par Playwright : ce n'est pas Safari lui-même. Or le RGAA demande VoiceOver
@@ -22,4 +22,7 @@ nous, ils ne sont pas chiffrés.
 
 ## Historique
 
+- 0.2, 14 décembre 2026 : sur un Mac Intel (macos-15-intel), avec l'accord de Kévin (« Oui »). Deux fois de suite,
+  GitHub n'a trouvé aucun Mac à puce Apple (macos-15) libre en 15 minutes ; il prévient que ces Mac manquent en ce
+  moment.
 - 0.1, 14 décembre 2026 : premier essai, sur une page à nous.

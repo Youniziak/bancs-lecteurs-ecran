@@ -13,7 +13,9 @@ permissions:
 
 jobs:
   voiceover-safari:
-    runs-on: macos-15
+    # Un Mac Intel : le 14 décembre, aucun Mac à puce Apple (macos-15) n'a été libre en 15 minutes, deux fois de suite
+    # (« The job was not acquired by Runner of type hosted even after multiple attempts »).
+    runs-on: macos-15-intel
     timeout-minutes: 30
     defaults:
       run:
