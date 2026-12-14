@@ -1,0 +1,52 @@
+# Banc Safari : sur une machine macOS de GitHub, VoiceOver lit une page dans le vrai Safari, et non dans WebKit de
+# Playwright. Premier essai, sur une page à nous : aucune visite d'un site.
+# Part tout seul à chaque envoi sur la branche banc-safari qui touche ce banc.
+name: banc-safari
+
+on:
+  push:
+    branches: [banc-safari]
+    paths: ['banc-safari/**', '.github/workflows/banc-safari.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  voiceover-safari:
+    runs-on: macos-15
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: banc-safari
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Préparer macOS pour piloter VoiceOver
+        run: |
+          npx guidepup setup --ci --macos-record
+          npx guidepup install
+      - name: Couper les coins actifs de l'écran
+        # Comme dans le banc VoiceOver : le coin en bas à droite peut ouvrir « Quick Note » sous le pointeur.
+        run: |
+          for c in tl tr bl br; do
+            defaults write com.apple.dock wvous-$c-corner -int 1
+            defaults write com.apple.dock wvous-$c-modifier -int 0
+          done
+          killall Dock || true
+      - name: macOS et Safari
+        run: |
+          sw_vers
+          defaults read /Applications/Safari.app/Contents/Info.plist CFBundleShortVersionString
+      - name: VoiceOver lit la page dans Safari
+        env:
+          ADRESSE: file://${{ github.workspace }}/banc-safari/page/page_essai.html
+        run: node lire_safari.mjs
+      - name: Garder les résultats
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banc-safari-resultats
+          path: banc-safari/resultats/
