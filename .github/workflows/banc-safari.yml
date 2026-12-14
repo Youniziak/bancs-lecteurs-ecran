@@ -16,7 +16,7 @@ jobs:
     # Un Mac Intel : le 14 décembre, aucun Mac à puce Apple (macos-15) n'a été libre en 15 minutes, deux fois de suite
     # (« The job was not acquired by Runner of type hosted even after multiple attempts »).
     runs-on: macos-15-intel
-    timeout-minutes: 30
+    timeout-minutes: 75
     defaults:
       run:
         working-directory: banc-safari
@@ -42,13 +42,37 @@ jobs:
         run: |
           sw_vers
           defaults read /Applications/Safari.app/Contents/Info.plist CFBundleShortVersionString
-      - name: VoiceOver lit la page dans Safari
+      # Notre page d'abord ; les pages du site (listes/okeenea_audit.txt, accord de Kévin du 14 décembre) seulement si
+      # l'essai sur notre page a réussi. Rien du site n'est écrit dans ce journal public.
+      - name: VoiceOver lit les pages dans Safari
         env:
           ADRESSE: file://${{ github.workspace }}/banc-safari/page/page_essai.html
+          LISTE: listes/okeenea_audit.txt
         run: node lire_safari.mjs
-      - name: Garder les résultats
+      - name: Garder les résultats de la page d'essai
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: banc-safari-resultats
           path: banc-safari/resultats/
+      - name: Chiffrer les résultats du site (le code est public, les relevés ne le sont pas)
+        # Une clé tirée au hasard chiffre les résultats (AES-256) ; elle-même est chiffrée avec la clé publique de ce
+        # banc (cle_publique_audit.pem, RSA 4096). Seule sa clé privée, gardée hors du dépôt, rouvre le tout.
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p resultats_site _chiffre
+          tar -czf _resultats.tgz resultats_site
+          openssl rand -out _cle -hex 32
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in _resultats.tgz -out _chiffre/resultats.tgz.chiffre -pass file:_cle
+          openssl pkeyutl -encrypt -pubin -inkey cle_publique_audit.pem -pkeyopt rsa_padding_mode:oaep -in _cle -out _chiffre/cle.chiffree
+          rm -f _cle _resultats.tgz
+          rm -rf resultats_site
+      - name: Garder les résultats chiffrés du site
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: banc-safari-site-chiffre
+          path: banc-safari/_chiffre/
+          retention-days: 7
